@@ -2,23 +2,17 @@
 
 [English](../en/guide.md) · [中文首页](../../README.zh-CN.md)
 
-<a id="local"></a>
+## 安装
 
-## 本地打包
-
-在 SidePages 源码根目录执行。使用新的输出目录，保留已有候选包。
+在已有 Vite 应用的根目录执行以下命令，再按[快速开始](../../README.zh-CN.md)添加 React 或 Vue 插件。
 
 ```sh
-npm ci
-mkdir local-pack
-npm pack --pack-destination local-pack
+npm install -D sidepages
 ```
-
-在应用根目录执行 `npm install -D "/path/to/sidepages/local-pack/sidepages-1.0.0.tgz"`，再按[快速开始](../../README.zh-CN.md)接入。应用只需自己的框架和对应的官方 Vite 插件。
 
 ## 运行仓库示例
 
-本节命令在 SidePages 源码根目录执行。只有压缩包时可直接看[创建博客](#blog)。
+本节命令在 SidePages 源码根目录执行。从零新建项目可直接看[创建博客](#blog)。
 
 本地验证使用 Node 22.22.2、npm 10.9.7、Vite 8.4.4、React 19.3.1 和 Vue 3.5.48。建议使用 Node 22.22+ 运行包含 React Router 的样例。
 
@@ -131,13 +125,13 @@ src/
 
 ### 从空目录创建纯静态博客
 
-使用 Node 22.22+ 和下列已测版本。在空目录中执行以下命令，替换本地安装包路径。无需创建 `index.html`、SPA 入口或 Router。
+使用 Node 22.22+ 和下列已测版本。在空目录中执行以下命令。无需创建 `index.html`、SPA 入口或 Router。
 
 ```sh
 npm init -y
 npm pkg set type=module
 npm install react@19.3.1 react-dom@19.3.1
-npm install -D vite@8.4.4 @vitejs/plugin-react@6.3.1 "/path/to/sidepages-1.0.0.tgz"
+npm install -D vite@8.4.4 @vitejs/plugin-react@6.3.1 sidepages
 ```
 
 按文件注释创建以下六个文件。
@@ -232,3 +226,17 @@ export default function Article({ post }: { post: Post }) {
 - 静态组件及其依赖在 Node 中执行。遇到 `window is not defined` 时，将浏览器逻辑移到水合后的生命周期，避免在模块顶层导入依赖浏览器的库。
 
 仓库回归使用 `npm run release:check`，需要本机 Apache 2.4 和匹配的 Chromium。混合站 Nginx 另跑 `npm run test:nginx`。
+
+<a id="local"></a>
+
+## 本地打包
+
+在 SidePages 源码根目录执行。使用新的输出目录，保留已有压缩包。
+
+```sh
+npm ci
+mkdir local-pack
+npm pack --pack-destination local-pack
+```
+
+在应用根目录执行 `npm install -D "/path/to/sidepages/local-pack/sidepages-1.0.0.tgz"`，再按[快速开始](../../README.zh-CN.md)接入。应用只需自己的框架和对应的官方 Vite 插件。

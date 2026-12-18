@@ -10,6 +10,9 @@ export async function quickstart(app, framework) {
     const zh = locale === 'zh-CN'
     const readme = await readFile(join(base, zh ? 'README.zh-CN.md' : 'README.md'), 'utf8')
     const guide = await readFile(join(base, 'docs', locale, 'guide.md'), 'utf8')
+    assert.match(readme, /^npm install -D sidepages$/m, locale)
+    assert.doesNotMatch(readme, /\.tgz\b/, locale)
+    assert.match(guide, /^npm install -D sidepages$/m, locale)
     const sections = [framework]
     if (framework === 'react') sections.push('blog')
     for (const name of sections) {

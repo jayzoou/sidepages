@@ -18,10 +18,8 @@
 
 在已有 ESM 项目中使用 Node.js ≥22.12、Vite `^8.4.4` 和对应的官方 Vite 插件。选择 React 与 React DOM 19 或 Vue `^3.5.0`。
 
-将本地候选包放到应用根目录后安装。[从源码打包](docs/zh-CN/guide.md#local)。
-
 ```sh
-npm install -D ./sidepages-1.0.0.tgz
+npm install -D sidepages
 ```
 
 选择一种框架，在原有框架插件后加上 `pages()`，保留其他 Vite 配置。

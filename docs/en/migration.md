@@ -6,7 +6,7 @@
 
 Keep your adapter, router and version 1 manifest. Save the previous lockfile, whole deployment and routing config for rollback.
 
-1. Run `npm install -D "/path/to/sidepages-1.0.0.tgz"` in the app.
+1. Run `npm install -D sidepages@1` in the app.
 2. Check absolute path base and scope. Remove double slashes, dot segments, query strings and fragments. Avoid API, asset and Vite paths. Omit spa and staticScopes in static mode.
 3. Remove index.html path segments, fix public file casing and use imports or external assets if copyPublicDir is disabled. Remove script preloads from static documents and ensure hydrated data round-trips through JSON.
 4. Type-check, build, preview and inspect base, pages, spa.fallback, staticScopes and notFound in sidepages.json. Regenerate Apache rules or rebuild the Worker with the same manifest and files.

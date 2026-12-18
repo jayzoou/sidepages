@@ -2,19 +2,13 @@
 
 [简体中文](../zh-CN/guide.md) · [Home](../../README.md)
 
-<a id="local"></a>
+## Install
 
-## Build a local tarball
-
-From a SidePages checkout, use a fresh output folder.
+Run this in your existing Vite app, then follow the [quick start](../../README.md) for React or Vue.
 
 ```sh
-npm ci
-mkdir local-pack
-npm pack --pack-destination local-pack
+npm install -D sidepages
 ```
-
-In your app, run `npm install -D "/path/to/sidepages/local-pack/sidepages-1.0.0.tgz"` and follow the [quick start](../../README.md). Only your own framework and its official Vite plugin are needed.
 
 ## Explore the examples
 
@@ -73,13 +67,13 @@ Use exact expanded URLs such as `/blog/first/`, including the trailing slash and
 
 ## A static blog from scratch
 
-In an empty directory, change the tarball path and run
+Run these commands in an empty directory.
 
 ```sh
 npm init -y
 npm pkg set type=module
 npm install react@19.3.1 react-dom@19.3.1
-npm install -D vite@8.4.4 @vitejs/plugin-react@6.3.1 "/path/to/sidepages-1.0.0.tgz"
+npm install -D vite@8.4.4 @vitejs/plugin-react@6.3.1 sidepages
 ```
 
 Create these six files. No SPA entry or router is required.
@@ -165,3 +159,17 @@ Run `npx vite build` and `npx vite preview`. Follow the links to `/blog/first/` 
 - If a refresh shows the SPA, check sidepages.json and the [hosting rules](deployment.md). For `window is not defined`, check top-level imports too.
 
 Run `npm run release:check` in the checkout with Apache 2.4 and matching Chromium. Run `npm run test:nginx` separately for the hybrid Nginx example.
+
+<a id="local"></a>
+
+## Build a local tarball
+
+From a SidePages checkout, use a fresh output folder.
+
+```sh
+npm ci
+mkdir local-pack
+npm pack --pack-destination local-pack
+```
+
+In your app, run `npm install -D "/path/to/sidepages/local-pack/sidepages-1.0.0.tgz"` and follow the [quick start](../../README.md). Only your own framework and its official Vite plugin are needed.

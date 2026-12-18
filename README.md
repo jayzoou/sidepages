@@ -18,10 +18,8 @@ One Vite build. One `dist/`. No production SSR server.
 
 Use an existing ESM project with Node.js ≥22.12, Vite `^8.4.4`, and either React + React DOM 19 or Vue `^3.5.0` with its official Vite plugin.
 
-Place the local tarball in your app root and install it. [Build it from source](docs/en/guide.md#local).
-
 ```sh
-npm install -D ./sidepages-1.0.0.tgz
+npm install -D sidepages
 ```
 
 Choose one adapter. Add `pages()` after your framework plugin and keep your other Vite settings.

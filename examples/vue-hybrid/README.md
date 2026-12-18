@@ -4,13 +4,13 @@
 
 ## 脱离源码仓库运行
 
-准备 Node 22.22+ 和 npm 10。把本目录的 `src/`、`tsconfig.json`、`vite.config.ts` 以及 `index.html` 复制到新的空目录。再把本地打包的 `sidepages-1.0.0.tgz` 放在新目录顶层。以下命令在该目录执行。已有源码仓库的用户可按[本地打包步骤](../../docs/zh-CN/guide.md#local)生成压缩包，或使用 `releases/1.0.0/` 中已通过验收的包。
+准备 Node 22.22+ 和 npm 10。把本目录的 `src/`、`tsconfig.json`、`vite.config.ts` 以及 `index.html` 复制到新的空目录。在新目录中执行以下命令。
 
 ```sh
 npm init -y
 npm pkg set type=module
 npm install vue@3.5.48 vue-router@4.6.5
-npm install -D vite@8.4.4 typescript@5.9.3 @types/node@22.20.5 @vitejs/plugin-vue@6.1.2 vue-tsc@3.4.3 ./sidepages-1.0.0.tgz
+npm install -D vite@8.4.4 typescript@5.9.3 @types/node@22.20.5 @vitejs/plugin-vue@6.1.2 vue-tsc@3.4.3 sidepages
 npx vue-tsc --noEmit
 npx vite build
 npx vite preview

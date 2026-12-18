@@ -6,10 +6,10 @@
 
 使用原框架入口、默认选项及 `version: 1` 清单的项目无需更换导入路径。保留已有 Vite 框架插件和 Router。先在分支或独立目录保留原锁文件、部署配置与原站完整产物，便于整站回滚。
 
-1. 在应用中安装已验收的本地压缩包，路径替换为真实文件位置。
+1. 在应用根目录安装 SidePages 1.x。
 
    ```sh
-   npm install -D "/path/to/sidepages-1.0.0.tgz"
+   npm install -D sidepages@1
    ```
 
 2. 检查 Vite 配置与站点地址。使用 `/site/` 等规范绝对路径。双斜杠、点段、查询串和片段会被拒绝。使用有效的 `spa: { scope: '/app/' }`，避免错误选项或占用 API、资源和 Vite 路径。纯静态模式移除 spa 和 staticScopes。
