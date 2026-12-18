@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { setTimeout as delay } from 'node:timers/promises'
+import { readFileSync } from 'node:fs'
 import { serve } from './server.mjs'
 
 const production = 'https://jayzoou.github.io/sidepages/'
@@ -11,6 +12,7 @@ export async function target() {
 
 export async function publishedManifest() {
   const sha = process.env.GITHUB_SHA
+  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   // The deployment API can finish before all CDN locations serve the new build.
   const attempts = sha ? 25 : 3
   for (let i = 0; i < attempts; i++) {
@@ -28,6 +30,14 @@ export async function publishedManifest() {
           home.includes('<meta name="site-revision" content="' + sha + '">'),
           'Expected revision ' + sha,
         )
+      assert.ok(
+        home.includes('https://github.com/jayzoou/sidepages/releases/tag/v' + version),
+        'Expected release ' + version,
+      )
+      assert.ok(
+        home.includes('https://www.npmjs.com/package/sidepages/v/' + version),
+        'Expected npm package ' + version,
+      )
       const manifest = JSON.parse(await get('sidepages.json'))
       assert.equal(manifest.base, new URL(production).pathname)
       assert.equal(manifest.spa.fallback, 'demo/app/index.html')

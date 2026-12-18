@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUpRight, Box, Braces, Package, Terminal, FileCode2 } from 'lucide-react'
-import { doc, href, release, type Locale } from '../site'
+import { doc, href, release, tag, version, type Locale } from '../site'
 import { Layout, More } from './Layout'
 import { Demos } from './Demos'
 import { Stack } from './Stack'
@@ -21,7 +21,7 @@ export default function Home({ zh }: Locale) {
       Icon: Package,
       value: packageSize + ' KiB',
       name: zh ? 'npm 安装包' : 'npm package',
-      detail: zh ? '1.0.0 压缩体积' : 'compressed tarball',
+      detail: zh ? version + ' 压缩体积' : 'compressed tarball',
     },
     {
       Icon: Box,
@@ -41,7 +41,7 @@ export default function Home({ zh }: Locale) {
         <section className="hero">
           <div className="hero-copy">
             <a className="version" href={release}>
-              <i /> v1.0.0 <span>{zh ? '首个正式版' : 'Stable release'}</span>
+              <i /> {tag} <span>{zh ? '稳定版' : 'Stable release'}</span>
               <ArrowUpRight size={14} />
             </a>
             <h1>
@@ -127,8 +127,8 @@ export default function Home({ zh }: Locale) {
           <h2>{zh ? '一个模板，生成 10,000 篇文章。' : 'One template. 10,000 pages.'}</h2>
           <p>
             {zh
-              ? 'React 与 Vue 冷构建中位数，Apple M5 Pro，五轮测试。'
-              : 'Median cold build over five runs on Apple M5 Pro.'}
+              ? 'SidePages 1.0.0 在 Apple M5 Pro 上五轮冷构建的中位数。'
+              : 'SidePages 1.0.0 on Apple M5 Pro, median of five cold builds.'}
           </p>
           {['react', 'vue'].map((fw, i) => {
             const time = median(fw, 10000) / 1000

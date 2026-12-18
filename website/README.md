@@ -1,6 +1,6 @@
 # SidePages 官网与文档
 
-站点独立使用 npm 发布的 `sidepages@1.0.0`、React 19 和 Vite 8。锁文件固定 npm 压缩包来源和完整性。无需在仓库根目录安装依赖或构建本地 SidePages。请保留仓库的 README 和 docs 目录，站点在构建时读取其中的内容。
+站点独立使用 npm 发布的 `sidepages@1.0.1`、React 19 和 Vite 8。锁文件固定 npm 压缩包来源和完整性。无需在仓库根目录安装依赖或构建本地 SidePages。请保留仓库的 README 和 docs 目录，站点在构建时读取其中的内容。
 
 ## 本地运行
 

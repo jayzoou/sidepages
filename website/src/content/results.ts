@@ -44,5 +44,5 @@ export const blogDelta = Array.from(
 export const dependencyCount = Object.keys(packageInfo.dependencies).length
 if ([scripts, paint, blogDelta].some((rows) => rows.length !== 2))
   throw Error('Expected React and Vue measurements')
-// Compressed length of the sidepages@1.0.0 tarball from the npm registry.
-export const packageSize = (40674 / 1024).toFixed(1)
+// Compressed length of the sidepages@1.0.1 tarball from the npm registry.
+export const packageSize = (40958 / 1024).toFixed(1)

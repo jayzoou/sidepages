@@ -1,6 +1,6 @@
 import { ArrowUpRight, ArrowRight } from 'lucide-react'
 import { Layout, Intro, More } from './Layout'
-import { chapters, doc, href, repo, type Locale } from '../site'
+import { chapters, doc, href, repo, tag, type Locale } from '../site'
 import { Demos } from './Demos'
 import { posts } from '../content/posts'
 import { Benchmarks } from './Benchmarks'
@@ -22,8 +22,8 @@ const labels = {
   benchmarks: [
     'Benchmarks',
     '性能实测',
-    'How much JavaScript reaches the browser? How long does it take to generate 10,000 pages? Explore the 1.0 release tests.',
-    '浏览器实际下载多少 JavaScript？生成一万页需要多久？查看 1.0 版本的实测数据。',
+    'How much JavaScript reaches the browser? How long does it take to generate 10,000 pages? Explore the 1.0.0 release tests.',
+    '浏览器实际下载多少 JavaScript？生成一万页需要多久？查看 1.0.0 版本的实测数据。',
   ],
   playground: [
     'Try SidePages',
@@ -71,7 +71,7 @@ export default function SectionPage({ zh, section }: Locale & { section: Section
   return (
     <Layout zh={zh} title={title} description={copy} path={section + '/'}>
       <div className="wrap">
-        <Intro tag={section === 'blog' ? 'SSG · 0 B JS' : 'SidePages / v1.0.0'} title={title} copy={copy} />
+        <Intro tag={section === 'blog' ? 'SSG · 0 B JS' : 'SidePages / ' + tag} title={title} copy={copy} />
         {section === 'docs' && (
           <div className="chapter-grid">
             {chapters.map(([id, en, cn], i) => (
@@ -93,7 +93,7 @@ export default function SectionPage({ zh, section }: Locale & { section: Section
                 </div>
                 <div>
                   <More to={doc(zh, id)}>{zh ? '查看教程' : 'Read guide'}</More>
-                  <a href={repo + '/tree/v1.0.0/examples/' + folder}>
+                  <a href={repo + '/tree/' + tag + '/examples/' + folder}>
                     {zh ? '查看源码' : 'Source code'} <ArrowUpRight size={15} />
                   </a>
                 </div>
@@ -103,12 +103,14 @@ export default function SectionPage({ zh, section }: Locale & { section: Section
               <h2>{zh ? '在本地运行' : 'Run locally'}</h2>
               <p>
                 {zh
-                  ? '从 v1.0.0 源码安装依赖并构建三个示例。'
-                  : 'Check out the v1.0.0 source and build the three examples.'}
+                  ? '从 ' + tag + ' 源码安装依赖并构建三个示例。'
+                  : 'Check out the ' + tag + ' source and build the three examples.'}
               </p>
               <pre>
                 <code>
-                  {'git clone --branch v1.0.0 --depth 1 ' +
+                  {'git clone --branch ' +
+                    tag +
+                    ' --depth 1 ' +
                     repo +
                     '.git\ncd sidepages\nnpm ci\nnpm run build:examples'}
                 </code>

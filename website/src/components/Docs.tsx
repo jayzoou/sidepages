@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, ChevronDown, BookOpen } from 'lucide-react'
-import { chapters, chapterTitle, doc, type Chapter } from '../site'
+import { chapters, chapterTitle, doc, tag, version, type Chapter } from '../site'
 import { Layout } from './Layout'
 import '../styles/docs.css'
 export type Article = { zh: boolean; slug: Chapter; html: string; toc: { id: string; text: string }[] }
@@ -35,8 +35,14 @@ export default function Docs({ zh, slug, html, toc }: Article) {
       title={title}
       description={
         zh
-          ? 'SidePages 1.0 文档 · ' + title + '。在 React 或 Vue 的 Vite 项目中构建独立的静态页面。'
-          : 'SidePages 1.0 documentation · ' +
+          ? 'SidePages ' +
+            version +
+            ' 文档 · ' +
+            title +
+            '。在 React 或 Vue 的 Vite 项目中构建独立的静态页面。'
+          : 'SidePages ' +
+            version +
+            ' documentation · ' +
             title +
             '. Build static pages alongside your React or Vue app with Vite.'
       }
@@ -52,7 +58,9 @@ export default function Docs({ zh, slug, html, toc }: Article) {
           {menu}
         </details>
         <article>
-          <div className="eyebrow">{zh ? '文档' : 'Docs'} / v1.0.0</div>
+          <div className="eyebrow">
+            {zh ? '文档' : 'Docs'} / {tag}
+          </div>
           <h1>{title}</h1>
           <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />
           <nav className="pager">

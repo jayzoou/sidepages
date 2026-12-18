@@ -1,5 +1,5 @@
 import { blogDelta, median, scripts, paint, sizes, packageSize, dependencyCount } from '../content/results'
-import { repo, npm, type Locale } from '../site'
+import { repo, npm, version, type Locale } from '../site'
 const frameworks = ['react', 'vue']
 const source = repo + '/blob/v1.0.0/docs/'
 const time = (ms: number) => (ms >= 1000 ? (ms / 1000).toFixed(2) + ' s' : ms.toFixed(1) + ' ms')
@@ -173,8 +173,8 @@ export function Benchmarks({ zh }: Locale) {
         <h2>{zh ? '复现方法' : 'Reproduce the results'}</h2>
         <p>
           {copy(
-            'SidePages 1.0 release fixtures on macOS arm64. Apple M5 Pro, 64 GiB RAM, Node 22.22.2, Vite 8.4.4, React 19.3.1 and Vue 3.5.48. These are local sample measurements. Results vary with hardware, content and workload.',
-            'SidePages 1.0 发布验收样例。macOS arm64，Apple M5 Pro，64 GiB 内存，Node 22.22.2、Vite 8.4.4、React 19.3.1 和 Vue 3.5.48。数据为本地样例实测，其他机器、内容和负载下结果会有差异。',
+            'SidePages 1.0.0 release fixtures on macOS arm64. Apple M5 Pro, 64 GiB RAM, Node 22.22.2, Vite 8.4.4, React 19.3.1 and Vue 3.5.48. These are local sample measurements. Results vary with hardware, content and workload.',
+            'SidePages 1.0.0 发布验收样例。macOS arm64，Apple M5 Pro，64 GiB 内存，Node 22.22.2、Vite 8.4.4、React 19.3.1 和 Vue 3.5.48。数据为本地样例实测，其他机器、内容和负载下结果会有差异。',
           )}
         </p>
         <pre>
@@ -193,7 +193,7 @@ export function Benchmarks({ zh }: Locale) {
           <a href={source + 'validation-1.0-final.zh-CN.md'}>{zh ? '验收报告' : 'Test report (中文)'}</a>
         </p>
         <p>
-          <a href={npm}>sidepages@1.0.0</a> · {packageSize} KiB {zh ? '压缩包' : 'tarball'} ·{' '}
+          <a href={npm}>sidepages@{version}</a> · {packageSize} KiB {zh ? '压缩包' : 'tarball'} ·{' '}
           {dependencyCount} {zh ? '个直接生产依赖' : 'direct production dependency'}
         </p>
       </section>

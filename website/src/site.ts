@@ -1,6 +1,10 @@
+import { version } from '../package.json'
+
+export { version }
+export const tag = 'v' + version
 export const repo = 'https://github.com/jayzoou/sidepages'
-export const release = repo + '/releases/tag/v1.0.0'
-export const npm = 'https://www.npmjs.com/package/sidepages/v/1.0.0'
+export const release = repo + '/releases/tag/' + tag
+export const npm = 'https://www.npmjs.com/package/sidepages/v/' + version
 export const base = import.meta.env.BASE_URL
 export const href = (zh: boolean, path = '') => base + (zh ? 'zh/' : '') + path
 export const appURL = (zh: boolean, page = 'dashboard') => base + 'demo/app/#/' + (zh ? 'zh/' : '') + page

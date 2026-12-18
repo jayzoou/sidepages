@@ -6,11 +6,14 @@ const read = (file) => readFileSync('dist/' + file)
 const site = JSON.parse(read('sidepages.json'))
 const pkg = JSON.parse(readFileSync('node_modules/sidepages/package.json'))
 const lock = JSON.parse(readFileSync('package-lock.json')).packages['node_modules/sidepages']
-assert.equal(pkg.version, '1.0.0')
-assert.equal(lock.resolved, 'https://registry.npmjs.org/sidepages/-/sidepages-1.0.0.tgz')
+const sitePackage = JSON.parse(readFileSync('package.json'))
+assert.equal(pkg.version, sitePackage.version)
+assert.equal(pkg.version, sitePackage.devDependencies.sidepages)
+assert.equal(lock.version, pkg.version)
+assert.equal(lock.resolved, 'https://registry.npmjs.org/sidepages/-/sidepages-' + pkg.version + '.tgz')
 assert.equal(
   lock.integrity,
-  'sha512-FJ/ym/iO3uDzjvUQPMZwX6bqhFOQcQbWuuO4puVUjeWRNMQEy0Pim9TH43/DpdanMO0zR/9yCEnBXajtYkVO8w==',
+  'sha512-NhcYPWxqIY+DbElGdlfQfV3jypMYsaoMaTm+snkAJwXGMVwsL8dQ1KKseBbEI5HD2Vf2VI2KS7tyaI4diF4wsA==',
 )
 assert.equal(site.base, '/sidepages/')
 assert.equal(site.spa.fallback, 'demo/app/index.html')
@@ -66,6 +69,14 @@ for (const [path, file] of Object.entries(pages)) {
     assert.ok(items.some((i) => ['static', 'error'].includes(i['data-mode'])))
     staticCount++
   }
+  assert.ok(
+    by('a').some((i) => i.href === 'https://github.com/jayzoou/sidepages/releases/tag/v' + pkg.version),
+    path,
+  )
+  assert.ok(
+    by('a').some((i) => i.href === 'https://www.npmjs.com/package/sidepages/v/' + pkg.version),
+    path,
+  )
   if (file === site.notFound) continue
   const zh = path.startsWith('/zh/')
   const other = zh ? path.slice(3) : '/zh' + path

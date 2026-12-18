@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowUpRight, Globe2, Menu, X, Github, ArrowRight, Layers } from 'lucide-react'
-import { appURL, base, doc, href, language, npm, release, repo, type Locale } from '../site'
+import { appURL, base, doc, href, language, npm, release, repo, version, type Locale } from '../site'
 import '../styles/base.css'
 
 const nav = [
@@ -108,7 +108,7 @@ export function Layout({ zh, path, title, description, children, mode, appPage }
         <div className="wrap footer-row">
           <div>
             <Brand zh={zh} />
-            <p>{zh ? '用 SidePages 1.0 构建' : 'Built with SidePages 1.0'}</p>
+            <p>{zh ? '用 SidePages ' + version + ' 构建' : 'Built with SidePages ' + version}</p>
           </div>
           <div>
             <a href={doc(zh, 'getting-started')}>{zh ? '快速开始' : 'Quick start'}</a>

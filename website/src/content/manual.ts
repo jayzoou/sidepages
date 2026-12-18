@@ -1,6 +1,6 @@
 import MarkdownIt from 'markdown-it'
 import { createHighlighter } from 'shiki'
-import { chapters, doc, href, repo, type Chapter } from '../site'
+import { chapters, doc, href, repo, tag, version, type Chapter } from '../site'
 import readmeEN from '../../../README.md?raw'
 import readmeZH from '../../../docs/zh-CN/quick-start.md?raw'
 import guideEN from '../../../docs/en/guide.md?raw'
@@ -59,7 +59,9 @@ export function source(zh: boolean): Record<Chapter, string> {
       pick('Full hybrid example', '完整混合站示例') +
       '](' +
       repo +
-      '/tree/v1.0.0/examples/' +
+      '/tree/' +
+      tag +
+      '/examples/' +
       kind +
       '-hybrid)'
     )
@@ -221,8 +223,8 @@ export function source(zh: boolean): Record<Chapter, string> {
       ),
     site:
       pick(
-        'This site runs SidePages 1.0.0. The following is its actual Vite configuration.',
-        '本站使用 SidePages 1.0.0。以下配置直接读取自本站源码。',
+        'This site runs SidePages ' + version + '. The following is its actual Vite configuration.',
+        '本站使用 SidePages ' + version + '。以下配置直接读取自本站源码。',
       ) +
       h('Vite configuration', 'Vite 配置') +
       fence('ts', config) +
@@ -257,7 +259,7 @@ export async function documentation(zh: boolean): Promise<StaticPath<Article>[]>
   const pages = source(zh)
   return chapters.map(([slug]) => {
     const raw = pages[slug]
-      .replaceAll('](../../examples/', '](' + repo + '/blob/v1.0.0/examples/')
+      .replaceAll('](../../examples/', '](' + repo + '/blob/' + tag + '/examples/')
       .replaceAll('](../../README.md)', '](' + href(zh) + ')')
       .replaceAll('](quick-start.md)', '](' + doc(zh, 'getting-started') + ')')
       .replaceAll('](deployment.md)', '](' + doc(zh, 'deployment') + ')')
