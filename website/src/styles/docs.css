@@ -1,0 +1,194 @@
+.manual {
+  display: grid;
+  grid-template-columns: 198px minmax(0, 1fr) 175px;
+  gap: clamp(26px, 4vw, 62px);
+  padding-top: 48px;
+}
+.manual article {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.manual h1 {
+  font-size: clamp(36px, 4vw, 51px);
+  margin-bottom: 26px;
+}
+.manual aside {
+  align-self: start;
+  position: sticky;
+  top: 108px;
+  max-height: calc(100vh - 130px);
+  overflow: auto;
+}
+.manual nav strong,
+.toc strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 610;
+  margin: 0 0 6px 12px;
+}
+.manual nav div + div {
+  margin-top: 22px;
+}
+.manual nav div a,
+.toc a {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  padding: 6px 12px;
+  border-radius: 7px;
+}
+.manual nav a[aria-current] {
+  color: var(--hot);
+  background: var(--tint);
+  font-weight: 560;
+}
+.manual a:hover {
+  color: var(--hot);
+}
+.toc {
+  border-left: 1px solid var(--line);
+  padding-left: 8px;
+}
+.toc a {
+  font-size: 13px;
+}
+.small-nav {
+  display: none;
+}
+.prose {
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.prose h2,
+.prose h3 {
+  margin: 38px 0 15px;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+.prose h3 {
+  font-size: 22px;
+}
+.prose p,
+.prose ul,
+.prose ol {
+  margin: 14px 0;
+}
+.prose p,
+.prose li {
+  color: var(--muted);
+}
+.prose ul,
+.prose ol {
+  padding-left: 23px;
+}
+.prose li + li {
+  margin-top: 10px;
+}
+.prose a {
+  color: var(--hot);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose pre {
+  margin: 18px 0;
+  padding: 20px 22px;
+  overflow: auto;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.72;
+  letter-spacing: 0;
+  tab-size: 2;
+}
+.prose :not(pre) > code {
+  background: var(--fog);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 0.875em;
+  padding: 0.1em 0.3em;
+}
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.prose th,
+.prose td {
+  border-bottom: 1px solid var(--line);
+  padding: 11px;
+  vertical-align: top;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.prose th {
+  background: var(--fog);
+}
+.pager {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  margin-top: 44px;
+  padding-top: 24px;
+}
+.pager a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 540;
+  font-size: 14px;
+}
+.pager a:last-child:not(:has(svg:first-child)) {
+  margin-left: auto;
+}
+@media (max-width: 1100px) {
+  .manual {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+  .toc {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .manual {
+    display: block;
+    padding-top: 18px;
+  }
+  .side {
+    display: none;
+  }
+  .small-nav {
+    display: block;
+    margin-bottom: 32px;
+    border-bottom: 1px solid var(--line);
+  }
+  .small-nav summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 550;
+    font-size: 15px;
+    padding: 6px 0 16px;
+  }
+  .small-nav svg + svg {
+    margin-left: auto;
+  }
+  .small-nav nav {
+    padding-bottom: 16px;
+  }
+  .prose pre {
+    font-size: 13px;
+    padding: 16px;
+  }
+  .prose table {
+    display: block;
+    overflow: auto;
+  }
+  .prose td {
+    min-width: 116px;
+  }
+  .prose td:last-child {
+    min-width: 230px;
+  }
+}

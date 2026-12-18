@@ -1,0 +1,119 @@
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  max-width: 860px;
+  display: grid;
+  overflow: hidden;
+}
+.panel > div,
+.dashboard nav {
+  padding: clamp(24px, 4vw, 48px);
+}
+.calc {
+  grid-template-columns: 1.4fr 1fr;
+}
+.panel h2 {
+  font-size: 25px;
+  margin-bottom: 16px;
+}
+.panel p,
+.after p {
+  color: var(--muted);
+  max-width: 650px;
+}
+.calc > div + div {
+  background: #202124;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.calc > div + div p {
+  color: #ddd;
+}
+.calc .eyebrow {
+  color: #ff966c;
+}
+.panel output {
+  display: block;
+  font-size: clamp(44px, 6vw, 72px);
+  letter-spacing: -0.06em;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.counter {
+  display: flex;
+  align-items: center;
+  margin: 24px 0;
+  gap: 16px;
+}
+.counter strong {
+  width: 100px;
+  text-align: center;
+}
+.counter button {
+  width: 44px;
+  height: 44px;
+  background: var(--fog);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.counter button:disabled {
+  opacity: 0.4;
+}
+.counter button:hover {
+  color: var(--hot);
+}
+.calc label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.calc input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--hot);
+}
+.dashboard {
+  grid-template-columns: 1fr 2.5fr;
+}
+.dashboard nav {
+  background: var(--fog);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 520;
+}
+.dashboard nav a {
+  padding: 10px 16px;
+  border-radius: 8px;
+}
+.dashboard nav [aria-current] {
+  background: var(--surface);
+  color: var(--hot);
+}
+.dashboard .button,
+.dashboard p {
+  margin-top: 18px;
+}
+.after {
+  margin: 28px 0;
+}
+.after .more {
+  margin-top: 14px;
+}
+@media (max-width: 640px) {
+  .dashboard,
+  .calc {
+    grid-template-columns: 1fr;
+  }
+  .dashboard nav {
+    flex-direction: row;
+    padding: 12px;
+  }
+}

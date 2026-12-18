@@ -1,6 +1,6 @@
 # SidePages
 
-English · [简体中文](./README.zh-CN.md)
+English · [简体中文](./README.zh-CN.md) · [Website](https://jayzoou.github.io/sidepages/) · [Docs](https://jayzoou.github.io/sidepages/docs/) · [Playground](https://jayzoou.github.io/sidepages/playground/)
 
 **Add static pages to your existing Vite SPA.**
 

@@ -1,0 +1,67 @@
+# SidePages 官网与文档
+
+站点独立使用 npm 发布的 `sidepages@1.0.0`、React 19 和 Vite 8。锁文件固定 npm 压缩包来源和完整性。无需在仓库根目录安装依赖或构建本地 SidePages。请保留仓库的 README 和 docs 目录，站点在构建时读取其中的内容。
+
+## 本地运行
+
+使用 Node.js 22.22+ 和 npm 10。从仓库根目录进入站点。
+
+```sh
+cd website
+npm ci
+npm run dev -- --host 127.0.0.1
+```
+
+打开 Vite 输出的地址，保留 `/sidepages/` 前缀。英文首页位于前缀根目录，简体中文首页位于 `/sidepages/zh/`。要观察实际网络开销，请使用生产构建预览。开发服务器会注入 Vite 客户端。
+
+```sh
+npm test
+npm run preview -- --host 127.0.0.1
+```
+
+## 在同一次构建中体验三种页面
+
+| 前缀后的路径                                      | 行为                                                                    |
+| ------------------------------------------------- | ----------------------------------------------------------------------- |
+| `docs/react/`、`zh/docs/vue/`                     | 默认静态 HTML，禁用脚本后仍能切换语言和阅读代码                         |
+| `examples/`、`playground/`                        | 仓库示例的运行方法和三个站内演示                                        |
+| `blog/`、`zh/blog/`                               | 由动态模板和构建时数据生成独立文章                                      |
+| `benchmarks/`、`zh/benchmarks/`                   | 1.0 发布验收中的脚本体积、构建时间和渲染对照                            |
+| `demo/calculator/`、`zh/demo/calculator/`         | 仅这两个页面水合。HTML 自带初始报价，启用脚本后可调人数和计费周期       |
+| `demo/app/#/dashboard`、`demo/app/#/zh/dashboard` | 同一个 SPA 的两个语言入口。计数只存于当前浏览器，切换视图和刷新均可保留 |
+
+## 内容维护
+
+- [路由和章节](src/site.ts) 统一维护文档顺序、语言路径与站内链接。共享组件位于 [components](src/components)，页面入口位于 [static-pages](src/static-pages)。新增内容时同时提供两种语言，更新 [产物检查](scripts/check.mjs) 中的页数。
+- [文档生成器](src/content/manual.ts) 复用仓库的双语 README 和指南，并加入站点配置、教程及交互入口。提取依赖标题和示例标记，修改上游文档后请运行测试。Markdown 解析和 Shiki 高亮只在构建时执行。
+- [构建手记](src/content/posts.ts) 的两种语言共用 slug。[性能数据](src/content/results.ts) 从仓库的原始 JSONL 和最终验收日志读取。npm 压缩包体积单独记录。更新版本时应同步核对来源、完整性和样本环境。
+- [Vite 配置](vite.config.ts) 将 SPA 限制在 `/demo/app/`，使用 HashRouter 兼容目录首页，跨出 SPA 使用普通链接。[构建收尾脚本](scripts/finalize.mjs) 添加语言、canonical 与 hreflang，并校验每页都有对应译文。默认站点源为 `https://jayzoou.github.io`，可用 `SITE_ORIGIN` 覆盖域名。路径前缀由 Vite 的 base 控制。
+
+## 验收
+
+若尚未安装与锁文件匹配的浏览器，先运行 `npx playwright-core install chromium webkit`。在 `website/` 运行以下命令。
+
+```sh
+npm test
+npm run test:browser
+npm run test:browser -- webkit
+npm run test:lighthouse
+```
+
+`npm test` 完成类型检查、构建和产物校验。浏览器测试及 Lighthouse 读取已有的 `dist/`，自动启动仅绑定回环地址的静态服务器，按目录首页和真实 404 响应请求。可用 `npm run test:lighthouse -- zh/ docs/react/` 抽测单独页面。详见[本地验收记录](VALIDATION.md)。
+
+## GitHub Pages
+
+[官网](https://jayzoou.github.io/sidepages/zh/) 的发布由 [Website 工作流](../.github/workflows/pages.yml) 管理。Pages 来源选择 GitHub Actions。推送到 main 并修改 website、docs、双语 README 或工作流时自动触发，也可在 Actions 中对 main 手动运行。站点依赖通过独立锁文件安装，仅将通过检查的 website/dist 上传至 Pages。只有部署任务拥有 Pages 和 OIDC 写权限。
+
+构建时从清单生成 [sitemap.xml](https://jayzoou.github.io/sidepages/sitemap.xml)，包含 44 个可索引页面。工作流通过首页的 site-revision 标记核对提交，再从正式域名读取清单，运行 Chromium 跨页面验收。若发布后验证失败，部署不会自动撤销。检查运行日志，修复问题或用 git revert 回退对应改动后推送。
+
+在本地运行以下命令可复核已部署的站点。先按上方说明安装浏览器。
+
+```sh
+npm run test:live
+npm run test:live -- webkit
+npm run test:lighthouse -- --live
+```
+
+线上 Lighthouse 使用真实网络和移动端模拟，沿用本地预算，结果受网络和缓存影响。

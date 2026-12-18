@@ -1,0 +1,268 @@
+.example,
+.chapter-grid a,
+.bar,
+.legend,
+.group,
+.post-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.example {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 32px 0;
+}
+.example h2,
+.bench h2,
+.inspect h2 {
+  font-size: clamp(24px, 3vw, 33px);
+}
+.example p,
+.bench p,
+.inspect li,
+.post p {
+  font-size: 17px;
+  color: var(--muted);
+  max-width: 660px;
+  margin-top: 12px;
+}
+.example > div + div {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  font-size: 15px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.example svg {
+  color: var(--hot);
+}
+.lower {
+  margin: 52px 0 24px;
+}
+.chapter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
+  gap: 14px;
+}
+.chapter-grid a {
+  background: var(--surface);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 550;
+}
+.chapter-grid a:hover {
+  border-color: var(--accent);
+}
+.chapter-grid span {
+  font: 13px var(--mono);
+  color: var(--hot);
+}
+.chapter-grid svg {
+  margin-left: auto;
+}
+.inspect {
+  margin-top: 54px;
+  max-width: 760px;
+}
+.inspect ol {
+  padding-left: 22px;
+  margin-bottom: 26px;
+}
+.inspect p,
+.inspect ul {
+  color: var(--muted);
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.inspect ul {
+  padding-left: 20px;
+}
+.inspect code {
+  font-size: 14px;
+}
+.inspect li::marker {
+  color: var(--hot);
+  font-weight: 650;
+}
+.post {
+  max-width: 712px;
+  margin-top: 68px;
+}
+.post h1 {
+  font-size: clamp(36px, 4vw, 54px);
+  margin-top: 40px;
+}
+.post .lead {
+  font-size: 21px;
+  color: var(--muted);
+  margin: 20px 0 32px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--line);
+}
+.post p {
+  font-size: 18px;
+  line-height: 1.85;
+  color: var(--ink);
+  margin-top: 20px;
+  max-width: none;
+}
+.post-links {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  margin-top: 40px;
+  padding-top: 24px;
+}
+.bench {
+  max-width: 875px;
+}
+.bench section {
+  border-top: 1px solid var(--line);
+  padding: 38px 0;
+}
+.bench p {
+  max-width: 790px;
+  margin: 15px 0 20px;
+}
+.bench a {
+  color: var(--hot);
+  text-decoration: underline;
+}
+.table,
+.graph {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: auto;
+}
+.bench table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+.bench :is(th, td) {
+  padding: 16px 20px;
+  font-size: 15px;
+}
+.bench :is(td, th):not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
+.bench th {
+  background: var(--fog);
+}
+.bench tr + tr td {
+  border-top: 1px solid var(--line);
+}
+.bench td:not(:first-child) {
+  font: 600 14px var(--mono);
+}
+.bench small {
+  display: block;
+  color: var(--muted);
+  margin-top: 12px;
+}
+.bench summary {
+  color: var(--hot);
+  font-weight: 550;
+  padding: 8px 0;
+}
+.bench summary:before {
+  content: '+ ';
+  font-family: var(--mono);
+}
+.bench details[open] summary:before {
+  content: '− ';
+}
+.graph {
+  padding: 28px;
+}
+.legend span {
+  font-size: 14px;
+  font-weight: 550;
+}
+.legend span:before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--accent);
+  margin-right: 7px;
+}
+.legend span + span:before,
+.bar + .bar i {
+  background: var(--ink);
+}
+.group {
+  margin-top: 20px;
+}
+.group b {
+  font-size: 14px;
+  min-width: 102px;
+  font-weight: 520;
+}
+.group > div,
+.bar > div {
+  flex: 1;
+}
+.bar {
+  gap: 8px;
+}
+.bar > div {
+  background: var(--fog);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.bar i {
+  min-width: 2px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--accent);
+  display: block;
+}
+.bar strong {
+  min-width: 80px;
+  text-align: right;
+  font: 500 13px/1.7 var(--mono);
+}
+.method pre {
+  background: #1e2023;
+  color: #f6f7fa;
+  padding: 22px;
+  overflow: auto;
+  font-size: 14px;
+  border-radius: 10px;
+}
+@media (max-width: 760px) {
+  .example {
+    align-items: start;
+    flex-direction: column;
+  }
+  .bench :is(th, td) {
+    padding: 12px 9px;
+    font-size: 13px;
+  }
+  .bench td:not(:first-child) {
+    font-size: 12px;
+  }
+  .graph {
+    padding: 16px;
+  }
+  .group {
+    display: block;
+  }
+  .bar strong {
+    min-width: 70px;
+  }
+  .post {
+    margin-top: 40px;
+  }
+  .post p {
+    font-size: 17px;
+  }
+}

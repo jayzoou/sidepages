@@ -1,6 +1,6 @@
 # SidePages
 
-[English](./README.md) · 简体中文
+[English](./README.md) · 简体中文 · [官网](https://jayzoou.github.io/sidepages/zh/) · [文档](https://jayzoou.github.io/sidepages/zh/docs/) · [在线体验](https://jayzoou.github.io/sidepages/zh/playground/)
 
 **为已有的 Vite SPA 添加静态页面。**
 
