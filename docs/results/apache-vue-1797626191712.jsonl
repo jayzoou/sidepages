@@ -1,0 +1,56 @@
+{"name":"A","id":"R01","path":"/","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"A","id":"R01","path":"/","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"R02","path":"/dashboard?tab=2","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"A","id":"R02","path":"/dashboard?tab=2","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"R03","path":"/help/","method":"GET","status":200,"type":"text/html","location":null,"bytes":396}
+{"name":"A","id":"R03","path":"/help/","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"R04","path":"/help?x=1","method":"GET","status":308,"type":"text/html","location":"http://127.0.0.1:54958/help/?x=1","bytes":282}
+{"name":"A","id":"R04","path":"/help?x=1","method":"HEAD","status":308,"type":"text/html","location":"http://127.0.0.1:54958/help/?x=1","bytes":0}
+{"name":"A","id":"R05","path":"/help/missing/","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"R05","path":"/help/missing/","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"R06","path":"/assets/missing.js","method":"GET","status":404,"type":"text/html","location":null,"bytes":9}
+{"name":"A","id":"R06","path":"/assets/missing.js","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"index","path":"/help/index.html","method":"GET","status":308,"type":"text/html","location":"http://127.0.0.1:54958/help/","bytes":278}
+{"name":"A","id":"index","path":"/help/index.html","method":"HEAD","status":308,"type":"text/html","location":"http://127.0.0.1:54958/help/","bytes":0}
+{"name":"A","id":"api","path":"/api/me","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"api","path":"/api/me","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"unicode","path":"/notes/%E6%8C%87%E5%8D%97/","method":"GET","status":200,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"unicode","path":"/notes/%E6%8C%87%E5%8D%97/","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"unicode redirect","path":"/notes/%E6%8C%87%E5%8D%97?ref=x","method":"GET","status":308,"type":"text/html","location":"http://127.0.0.1:54958/notes/%e6%8c%87%e5%8d%97/?ref=x","bytes":304}
+{"name":"A","id":"unicode redirect","path":"/notes/%E6%8C%87%E5%8D%97?ref=x","method":"HEAD","status":308,"type":"text/html","location":"http://127.0.0.1:54958/notes/%e6%8c%87%e5%8d%97/?ref=x","bytes":0}
+{"name":"A","id":"extensionless","path":"/health","method":"GET","status":200,"location":null,"bytes":2}
+{"name":"A","id":"extensionless","path":"/health","method":"HEAD","status":200,"location":null,"bytes":0}
+{"name":"A","id":"asset","path":"/assets/missing.css","method":"GET","status":404,"type":"text/html","location":null,"bytes":9}
+{"name":"A","id":"asset","path":"/assets/missing.css","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"non-html","path":"/dashboard","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"non-html","path":"/dashboard","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"B","id":"R07","path":"/","method":"GET","status":200,"type":"text/html","location":null,"bytes":157}
+{"name":"B","id":"R07","path":"/","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"B","id":"R08","path":"/login","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"B","id":"R08","path":"/login","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"C","id":"R09","path":"/app/settings","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"C","id":"R09","path":"/app/settings","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"C","id":"R10","path":"/apple/","method":"GET","status":404,"type":"text/html","location":null,"bytes":9}
+{"name":"C","id":"R10","path":"/apple/","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"C","id":"scope","path":"/app","method":"GET","status":308,"type":"text/html","location":"http://127.0.0.1:54979/app/","bytes":277}
+{"name":"C","id":"scope","path":"/app","method":"HEAD","status":308,"type":"text/html","location":"http://127.0.0.1:54979/app/","bytes":0}
+{"name":"D","id":"R11","path":"/unknown/","method":"GET","status":404,"type":"text/html","location":null,"bytes":9}
+{"name":"D","id":"R11","path":"/unknown/","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"D","id":"root","path":"/","method":"GET","status":200,"type":"text/html","location":null,"bytes":157}
+{"name":"D","id":"root","path":"/","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"sub","id":"R12","path":"/site/help/","method":"GET","status":200,"type":"text/html","location":null,"bytes":406}
+{"name":"sub","id":"R12","path":"/site/help/","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"sub","id":"sub","path":"/site/dashboard","method":"GET","status":200,"type":"text/html","location":null,"bytes":175}
+{"name":"sub","id":"sub","path":"/site/dashboard","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"sub","id":"sub redirect","path":"/site/help?x=1","method":"GET","status":308,"type":"text/html","location":"http://127.0.0.1:54991/site/help/?x=1","bytes":287}
+{"name":"sub","id":"sub redirect","path":"/site/help?x=1","method":"HEAD","status":308,"type":"text/html","location":"http://127.0.0.1:54991/site/help/?x=1","bytes":0}
+{"name":"sub","id":"unicode","path":"/site/notes/%E6%8C%87%E5%8D%97/","method":"GET","status":200,"type":"text/html","location":null,"bytes":165}
+{"name":"sub","id":"unicode","path":"/site/notes/%E6%8C%87%E5%8D%97/","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"sub","id":"unicode redirect","path":"/site/notes/%E6%8C%87%E5%8D%97?ref=x","method":"GET","status":308,"type":"text/html","location":"http://127.0.0.1:54991/site/notes/%e6%8c%87%e5%8d%97/?ref=x","bytes":309}
+{"name":"sub","id":"unicode redirect","path":"/site/notes/%E6%8C%87%E5%8D%97?ref=x","method":"HEAD","status":308,"type":"text/html","location":"http://127.0.0.1:54991/site/notes/%e6%8c%87%e5%8d%97/?ref=x","bytes":0}
+{"name":"sub","id":"extensionless","path":"/site/health","method":"GET","status":200,"location":null,"bytes":2}
+{"name":"sub","id":"extensionless","path":"/site/health","method":"HEAD","status":200,"location":null,"bytes":0}
+{"name":"sub","id":"asset","path":"/site/assets/missing.css","method":"GET","status":404,"type":"text/html","location":null,"bytes":9}
+{"name":"sub","id":"asset","path":"/site/assets/missing.css","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"sub","id":"non-html","path":"/site/dashboard","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"sub","id":"non-html","path":"/site/dashboard","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}

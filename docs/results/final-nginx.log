@@ -1,0 +1,138 @@
+
+> sidepages@1.0.0 test:nginx
+> npm run build && node tests/suite.mjs nginx
+
+
+> sidepages@1.0.0 build
+> tsc
+
+Testing react
+nginx: [emerg] invalid socket number "<temp>/nginx-1.28.3/objs/nginx" in NGINX environment variable, ignoring
+nginx: the configuration file <temp>/.sidepages-test-JrrdwL/nginx.conf syntax is ok
+nginx: configuration file <temp>/.sidepages-test-JrrdwL/nginx.conf test is successful
+nginx: [emerg] invalid socket number "<temp>/nginx-1.28.3/objs/nginx" in NGINX environment variable, ignoring
+{"name":"A","id":"R01","path":"/","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"A","id":"R01","path":"/","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"R02","path":"/dashboard?tab=2","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"A","id":"R02","path":"/dashboard?tab=2","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"R03","path":"/help/","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":354}
+{"name":"A","id":"R03","path":"/help/","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"R04","path":"/help?x=1","accept":"text/html","method":"GET","status":308,"type":"text/html","location":"/help/?x=1","bytes":171}
+{"name":"A","id":"R04","path":"/help?x=1","accept":"text/html","method":"HEAD","status":308,"type":"text/html","location":"/help/?x=1","bytes":0}
+{"name":"A","id":"R05","path":"/help/missing/","accept":"text/html","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"R05","path":"/help/missing/","accept":"text/html","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"R06","path":"/assets/missing.js","accept":"text/html","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"R06","path":"/assets/missing.js","accept":"text/html","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"index","path":"/help/index.html","accept":"text/html","method":"GET","status":308,"type":"text/html","location":"/help/","bytes":171}
+{"name":"A","id":"index","path":"/help/index.html","accept":"text/html","method":"HEAD","status":308,"type":"text/html","location":"/help/","bytes":0}
+{"name":"A","id":"api","path":"/api/me","accept":"text/html","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"api","path":"/api/me","accept":"text/html","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"unicode","path":"/notes/%E6%8C%87%E5%8D%97/","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"unicode","path":"/notes/%E6%8C%87%E5%8D%97/","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"unicode redirect","path":"/notes/%E6%8C%87%E5%8D%97?ref=x","accept":"text/html","method":"GET","status":308,"type":"text/html","location":"/notes/%E6%8C%87%E5%8D%97/?ref=x","bytes":171}
+{"name":"A","id":"unicode redirect","path":"/notes/%E6%8C%87%E5%8D%97?ref=x","accept":"text/html","method":"HEAD","status":308,"type":"text/html","location":"/notes/%E6%8C%87%E5%8D%97/?ref=x","bytes":0}
+{"name":"A","id":"extensionless","path":"/health","accept":"text/html","method":"GET","status":200,"type":"text/plain","location":null,"bytes":2}
+{"name":"A","id":"extensionless","path":"/health","accept":"text/html","method":"HEAD","status":200,"type":"text/plain","location":null,"bytes":0}
+{"name":"A","id":"asset","path":"/assets/missing.css","accept":"text/html","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"asset","path":"/assets/missing.css","accept":"text/html","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"asset-no-extension","path":"/assets/unknown","accept":"text/html","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"asset-no-extension","path":"/assets/unknown","accept":"text/html","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"node-modules","path":"/node_modules","accept":"text/html","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"node-modules","path":"/node_modules","accept":"text/html","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"non-html","path":"/dashboard","accept":"application/json","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"non-html","path":"/dashboard","accept":"application/json","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"username","path":"/users/jane.doe","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"A","id":"username","path":"/users/jane.doe","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"release","path":"/releases/v1.2","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"A","id":"release","path":"/releases/v1.2","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"reject-html","path":"/dashboard","accept":"text/html;q=0,application/json, */*","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"reject-html","path":"/dashboard","accept":"text/html;q=0,application/json, */*","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"reject-text","path":"/dashboard","accept":"text/*;q=0.000, */*","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"reject-text","path":"/dashboard","accept":"text/*;q=0.000, */*","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"allow-html","path":"/dashboard","accept":"*/*;q=0,text/html;q=0.5","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"A","id":"allow-html","path":"/dashboard","accept":"*/*;q=0,text/html;q=0.5","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"missing-media","path":"/missing.png","accept":"text/html","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"missing-media","path":"/missing.png","accept":"text/html","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+✔ Nginx react A (187.298625ms)
+nginx: [emerg] invalid socket number "<temp>/nginx-1.28.3/objs/nginx" in NGINX environment variable, ignoring
+nginx: the configuration file <temp>/.sidepages-test-wKtNJB/nginx.conf syntax is ok
+nginx: configuration file <temp>/.sidepages-test-wKtNJB/nginx.conf test is successful
+nginx: [emerg] invalid socket number "<temp>/nginx-1.28.3/objs/nginx" in NGINX environment variable, ignoring
+{"name":"B","id":"R07","path":"/","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":157}
+{"name":"B","id":"R07","path":"/","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"B","id":"R08","path":"/login","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"B","id":"R08","path":"/login","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+✔ Nginx react B (95.237583ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 443.896916
+Testing vue
+nginx: [emerg] invalid socket number "<temp>/nginx-1.28.3/objs/nginx" in NGINX environment variable, ignoring
+nginx: the configuration file <temp>/.sidepages-test-0hVWrR/nginx.conf syntax is ok
+nginx: configuration file <temp>/.sidepages-test-0hVWrR/nginx.conf test is successful
+nginx: [emerg] invalid socket number "<temp>/nginx-1.28.3/objs/nginx" in NGINX environment variable, ignoring
+{"name":"A","id":"R01","path":"/","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"A","id":"R01","path":"/","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"R02","path":"/dashboard?tab=2","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"A","id":"R02","path":"/dashboard?tab=2","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"R03","path":"/help/","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":396}
+{"name":"A","id":"R03","path":"/help/","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"R04","path":"/help?x=1","accept":"text/html","method":"GET","status":308,"type":"text/html","location":"/help/?x=1","bytes":171}
+{"name":"A","id":"R04","path":"/help?x=1","accept":"text/html","method":"HEAD","status":308,"type":"text/html","location":"/help/?x=1","bytes":0}
+{"name":"A","id":"R05","path":"/help/missing/","accept":"text/html","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"R05","path":"/help/missing/","accept":"text/html","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"R06","path":"/assets/missing.js","accept":"text/html","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"R06","path":"/assets/missing.js","accept":"text/html","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"index","path":"/help/index.html","accept":"text/html","method":"GET","status":308,"type":"text/html","location":"/help/","bytes":171}
+{"name":"A","id":"index","path":"/help/index.html","accept":"text/html","method":"HEAD","status":308,"type":"text/html","location":"/help/","bytes":0}
+{"name":"A","id":"api","path":"/api/me","accept":"text/html","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"api","path":"/api/me","accept":"text/html","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"unicode","path":"/notes/%E6%8C%87%E5%8D%97/","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"unicode","path":"/notes/%E6%8C%87%E5%8D%97/","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"unicode redirect","path":"/notes/%E6%8C%87%E5%8D%97?ref=x","accept":"text/html","method":"GET","status":308,"type":"text/html","location":"/notes/%E6%8C%87%E5%8D%97/?ref=x","bytes":171}
+{"name":"A","id":"unicode redirect","path":"/notes/%E6%8C%87%E5%8D%97?ref=x","accept":"text/html","method":"HEAD","status":308,"type":"text/html","location":"/notes/%E6%8C%87%E5%8D%97/?ref=x","bytes":0}
+{"name":"A","id":"extensionless","path":"/health","accept":"text/html","method":"GET","status":200,"type":"text/plain","location":null,"bytes":2}
+{"name":"A","id":"extensionless","path":"/health","accept":"text/html","method":"HEAD","status":200,"type":"text/plain","location":null,"bytes":0}
+{"name":"A","id":"asset","path":"/assets/missing.css","accept":"text/html","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"asset","path":"/assets/missing.css","accept":"text/html","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"asset-no-extension","path":"/assets/unknown","accept":"text/html","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"asset-no-extension","path":"/assets/unknown","accept":"text/html","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"node-modules","path":"/node_modules","accept":"text/html","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"node-modules","path":"/node_modules","accept":"text/html","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"non-html","path":"/dashboard","accept":"application/json","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"non-html","path":"/dashboard","accept":"application/json","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"username","path":"/users/jane.doe","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"A","id":"username","path":"/users/jane.doe","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"release","path":"/releases/v1.2","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"A","id":"release","path":"/releases/v1.2","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"reject-html","path":"/dashboard","accept":"text/html;q=0,application/json, */*","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"reject-html","path":"/dashboard","accept":"text/html;q=0,application/json, */*","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"reject-text","path":"/dashboard","accept":"text/*;q=0.000, */*","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"reject-text","path":"/dashboard","accept":"text/*;q=0.000, */*","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"allow-html","path":"/dashboard","accept":"*/*;q=0,text/html;q=0.5","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"A","id":"allow-html","path":"/dashboard","accept":"*/*;q=0,text/html;q=0.5","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"A","id":"missing-media","path":"/missing.png","accept":"text/html","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"name":"A","id":"missing-media","path":"/missing.png","accept":"text/html","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+✔ Nginx vue A (220.658375ms)
+nginx: [emerg] invalid socket number "<temp>/nginx-1.28.3/objs/nginx" in NGINX environment variable, ignoring
+nginx: the configuration file <temp>/.sidepages-test-9eU3JM/nginx.conf syntax is ok
+nginx: configuration file <temp>/.sidepages-test-9eU3JM/nginx.conf test is successful
+nginx: [emerg] invalid socket number "<temp>/nginx-1.28.3/objs/nginx" in NGINX environment variable, ignoring
+{"name":"B","id":"R07","path":"/","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":157}
+{"name":"B","id":"R07","path":"/","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"name":"B","id":"R08","path":"/login","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":170}
+{"name":"B","id":"R08","path":"/login","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+✔ Nginx vue B (92.554125ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 515.85925

@@ -1,0 +1,88 @@
+{"framework":"vue","name":"A","id":"R01","path":"/","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":1689}
+{"framework":"vue","name":"A","id":"R01","path":"/","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"R02","path":"/dashboard?tab=2","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":575}
+{"framework":"vue","name":"A","id":"R02","path":"/dashboard?tab=2","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"R03","path":"/help/","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":396}
+{"framework":"vue","name":"A","id":"R03","path":"/help/","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"R04","path":"/help?x=1","accept":"text/html","method":"GET","status":308,"location":"/help/?x=1","bytes":0}
+{"framework":"vue","name":"A","id":"R04","path":"/help?x=1","accept":"text/html","method":"HEAD","status":308,"location":"/help/?x=1","bytes":0}
+{"framework":"vue","name":"A","id":"R05","path":"/help/missing/","accept":"text/html","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"framework":"vue","name":"A","id":"R05","path":"/help/missing/","accept":"text/html","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"R06","path":"/assets/missing.js","accept":"text/html","method":"GET","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"R06","path":"/assets/missing.js","accept":"text/html","method":"HEAD","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"index","path":"/help/index.html","accept":"text/html","method":"GET","status":308,"location":"/help/","bytes":0}
+{"framework":"vue","name":"A","id":"index","path":"/help/index.html","accept":"text/html","method":"HEAD","status":308,"location":"/help/","bytes":0}
+{"framework":"vue","name":"A","id":"api","path":"/api/me","accept":"text/html","method":"GET","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"api","path":"/api/me","accept":"text/html","method":"HEAD","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"unicode","path":"/notes/%E6%8C%87%E5%8D%97/","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":165}
+{"framework":"vue","name":"A","id":"unicode","path":"/notes/%E6%8C%87%E5%8D%97/","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"unicode redirect","path":"/notes/%E6%8C%87%E5%8D%97?ref=x","accept":"text/html","method":"GET","status":308,"location":"/notes/%E6%8C%87%E5%8D%97/?ref=x","bytes":0}
+{"framework":"vue","name":"A","id":"unicode redirect","path":"/notes/%E6%8C%87%E5%8D%97?ref=x","accept":"text/html","method":"HEAD","status":308,"location":"/notes/%E6%8C%87%E5%8D%97/?ref=x","bytes":0}
+{"framework":"vue","name":"A","id":"extensionless","path":"/health","accept":"text/html","method":"GET","status":200,"type":"text/plain","location":null,"bytes":2}
+{"framework":"vue","name":"A","id":"extensionless","path":"/health","accept":"text/html","method":"HEAD","status":200,"type":"text/plain","location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"asset","path":"/assets/missing.css","accept":"text/html","method":"GET","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"asset","path":"/assets/missing.css","accept":"text/html","method":"HEAD","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"asset-no-extension","path":"/assets/unknown","accept":"text/html","method":"GET","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"asset-no-extension","path":"/assets/unknown","accept":"text/html","method":"HEAD","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"node-modules","path":"/node_modules","accept":"text/html","method":"GET","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"node-modules","path":"/node_modules","accept":"text/html","method":"HEAD","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"non-html","path":"/dashboard","accept":"application/json","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"framework":"vue","name":"A","id":"non-html","path":"/dashboard","accept":"application/json","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"username","path":"/users/jane.doe","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":575}
+{"framework":"vue","name":"A","id":"username","path":"/users/jane.doe","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"release","path":"/releases/v1.2","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":575}
+{"framework":"vue","name":"A","id":"release","path":"/releases/v1.2","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"reject-html","path":"/dashboard","accept":"text/html;q=0,application/json, */*","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"framework":"vue","name":"A","id":"reject-html","path":"/dashboard","accept":"text/html;q=0,application/json, */*","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"reject-text","path":"/dashboard","accept":"text/*;q=0.000, */*","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"framework":"vue","name":"A","id":"reject-text","path":"/dashboard","accept":"text/*;q=0.000, */*","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"allow-html","path":"/dashboard","accept":"*/*;q=0,text/html;q=0.5","method":"GET","status":200,"type":"text/html","location":null,"bytes":575}
+{"framework":"vue","name":"A","id":"allow-html","path":"/dashboard","accept":"*/*;q=0,text/html;q=0.5","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"missing-media","path":"/missing.png","accept":"text/html","method":"GET","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"A","id":"missing-media","path":"/missing.png","accept":"text/html","method":"HEAD","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"B","id":"R07","path":"/","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":157}
+{"framework":"vue","name":"B","id":"R07","path":"/","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"B","id":"R08","path":"/login","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":575}
+{"framework":"vue","name":"B","id":"R08","path":"/login","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"C","id":"R09","path":"/app/settings","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":575}
+{"framework":"vue","name":"C","id":"R09","path":"/app/settings","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"C","id":"R10","path":"/apple/","accept":"text/html","method":"GET","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"C","id":"R10","path":"/apple/","accept":"text/html","method":"HEAD","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"C","id":"scope","path":"/app","accept":"text/html","method":"GET","status":308,"location":"/app/","bytes":0}
+{"framework":"vue","name":"C","id":"scope","path":"/app","accept":"text/html","method":"HEAD","status":308,"location":"/app/","bytes":0}
+{"framework":"vue","name":"D","id":"R11","path":"/unknown/","accept":"text/html","method":"GET","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"D","id":"R11","path":"/unknown/","accept":"text/html","method":"HEAD","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"D","id":"root","path":"/","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":157}
+{"framework":"vue","name":"D","id":"root","path":"/","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"R12","path":"/site/help/","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":406}
+{"framework":"vue","name":"sub","id":"R12","path":"/site/help/","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"sub","path":"/site/dashboard","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":585}
+{"framework":"vue","name":"sub","id":"sub","path":"/site/dashboard","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"sub redirect","path":"/site/help?x=1","accept":"text/html","method":"GET","status":308,"location":"/site/help/?x=1","bytes":0}
+{"framework":"vue","name":"sub","id":"sub redirect","path":"/site/help?x=1","accept":"text/html","method":"HEAD","status":308,"location":"/site/help/?x=1","bytes":0}
+{"framework":"vue","name":"sub","id":"unicode","path":"/site/notes/%E6%8C%87%E5%8D%97/","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":165}
+{"framework":"vue","name":"sub","id":"unicode","path":"/site/notes/%E6%8C%87%E5%8D%97/","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"unicode redirect","path":"/site/notes/%E6%8C%87%E5%8D%97?ref=x","accept":"text/html","method":"GET","status":308,"location":"/site/notes/%E6%8C%87%E5%8D%97/?ref=x","bytes":0}
+{"framework":"vue","name":"sub","id":"unicode redirect","path":"/site/notes/%E6%8C%87%E5%8D%97?ref=x","accept":"text/html","method":"HEAD","status":308,"location":"/site/notes/%E6%8C%87%E5%8D%97/?ref=x","bytes":0}
+{"framework":"vue","name":"sub","id":"extensionless","path":"/site/health","accept":"text/html","method":"GET","status":200,"type":"text/plain","location":null,"bytes":2}
+{"framework":"vue","name":"sub","id":"extensionless","path":"/site/health","accept":"text/html","method":"HEAD","status":200,"type":"text/plain","location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"asset","path":"/site/assets/missing.css","accept":"text/html","method":"GET","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"asset","path":"/site/assets/missing.css","accept":"text/html","method":"HEAD","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"asset-no-extension","path":"/site/assets/unknown","accept":"text/html","method":"GET","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"asset-no-extension","path":"/site/assets/unknown","accept":"text/html","method":"HEAD","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"node-modules","path":"/site/node_modules","accept":"text/html","method":"GET","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"node-modules","path":"/site/node_modules","accept":"text/html","method":"HEAD","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"non-html","path":"/site/dashboard","accept":"application/json","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"framework":"vue","name":"sub","id":"non-html","path":"/site/dashboard","accept":"application/json","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"username","path":"/site/users/jane.doe","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":585}
+{"framework":"vue","name":"sub","id":"username","path":"/site/users/jane.doe","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"release","path":"/site/releases/v1.2","accept":"text/html","method":"GET","status":200,"type":"text/html","location":null,"bytes":585}
+{"framework":"vue","name":"sub","id":"release","path":"/site/releases/v1.2","accept":"text/html","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"reject-html","path":"/site/dashboard","accept":"text/html;q=0,application/json, */*","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"framework":"vue","name":"sub","id":"reject-html","path":"/site/dashboard","accept":"text/html;q=0,application/json, */*","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"reject-text","path":"/site/dashboard","accept":"text/*;q=0.000, */*","method":"GET","status":404,"type":"text/html","location":null,"bytes":165}
+{"framework":"vue","name":"sub","id":"reject-text","path":"/site/dashboard","accept":"text/*;q=0.000, */*","method":"HEAD","status":404,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"allow-html","path":"/site/dashboard","accept":"*/*;q=0,text/html;q=0.5","method":"GET","status":200,"type":"text/html","location":null,"bytes":585}
+{"framework":"vue","name":"sub","id":"allow-html","path":"/site/dashboard","accept":"*/*;q=0,text/html;q=0.5","method":"HEAD","status":200,"type":"text/html","location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"missing-media","path":"/site/missing.png","accept":"text/html","method":"GET","status":404,"location":null,"bytes":0}
+{"framework":"vue","name":"sub","id":"missing-media","path":"/site/missing.png","accept":"text/html","method":"HEAD","status":404,"location":null,"bytes":0}

@@ -1,0 +1,62 @@
+
+> sidepages@0.5.0 build:examples
+> npm run build && vite build examples/react-hybrid && vite build examples/static-blog && vite build examples/vue-hybrid
+
+
+> sidepages@0.5.0 build
+> tsc
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 26 modules transformed.
+rendering chunks...
+[sidepages] 3 pages in 40 ms · SPA index.html
+computing gzip size...
+examples/react-hybrid/dist/sidepages.json                     0.25 kB │ gzip:  0.16 kB
+examples/react-hybrid/dist/404.html                           0.33 kB │ gzip:  0.27 kB
+examples/react-hybrid/dist/index.html                         0.46 kB │ gzip:  0.32 kB
+examples/react-hybrid/dist/help/index.html                    0.64 kB │ gzip:  0.50 kB
+examples/react-hybrid/dist/calculator/index.html              0.87 kB │ gzip:  0.59 kB
+examples/react-hybrid/dist/assets/jsx-runtime-Dc4cqc2Y.css    0.47 kB │ gzip:  0.33 kB
+examples/react-hybrid/dist/assets/Settings-iiZFmK8q.js        0.29 kB │ gzip:  0.25 kB
+examples/react-hybrid/dist/assets/sidepages-0-CkW9KK8V.js     0.89 kB │ gzip:  0.59 kB
+examples/react-hybrid/dist/assets/index-CQAc1bgJ.js          41.01 kB │ gzip: 15.02 kB
+examples/react-hybrid/dist/assets/jsx-runtime-DHDg_uZd.js   218.93 kB │ gzip: 68.23 kB
+
+✓ built in 88ms
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 2 modules transformed.
+rendering chunks...
+[sidepages] 4 pages in 43 ms · SPA off
+computing gzip size...
+examples/static-blog/dist/sidepages.json                   0.30 kB │ gzip: 0.17 kB
+examples/static-blog/dist/blog/first-post/index.html       1.06 kB │ gzip: 0.72 kB
+examples/static-blog/dist/blog/getting-started/index.html  1.08 kB │ gzip: 0.74 kB
+examples/static-blog/dist/blog/page-data/index.html        1.11 kB │ gzip: 0.75 kB
+examples/static-blog/dist/index.html                       1.21 kB │ gzip: 0.78 kB
+examples/static-blog/dist/assets/site-DfjIreIl.css         0.85 kB │ gzip: 0.47 kB
+
+✓ built in 53ms
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 39 modules transformed.
+rendering chunks...
+[sidepages] 5 pages in 67 ms · SPA index.html
+computing gzip size...
+examples/vue-hybrid/dist/sidepages.json                                 0.35 kB │ gzip:  0.18 kB
+examples/vue-hybrid/dist/index.html                                     0.41 kB │ gzip:  0.30 kB
+examples/vue-hybrid/dist/404.html                                       0.45 kB │ gzip:  0.31 kB
+examples/vue-hybrid/dist/help/navigation/index.html                     0.71 kB │ gzip:  0.45 kB
+examples/vue-hybrid/dist/help/storage/index.html                        0.74 kB │ gzip:  0.45 kB
+examples/vue-hybrid/dist/calculator/index.html                          1.06 kB │ gzip:  0.59 kB
+examples/vue-hybrid/dist/help/index.html                                1.10 kB │ gzip:  0.63 kB
+examples/vue-hybrid/dist/assets/page1-BTldCi8B.css                      0.10 kB │ gzip:  0.10 kB
+examples/vue-hybrid/dist/assets/page3-DTzPMQ1w.css                      0.21 kB │ gzip:  0.15 kB
+examples/vue-hybrid/dist/assets/site-Dvas44AL.css                       0.63 kB │ gzip:  0.38 kB
+examples/vue-hybrid/dist/assets/_plugin-vue_export-helper-BDNMzG2s.js   0.08 kB │ gzip:  0.09 kB
+examples/vue-hybrid/dist/assets/Settings-JxHhhMK_.js                    0.52 kB │ gzip:  0.42 kB
+examples/vue-hybrid/dist/assets/sidepages-0-BCnvGp6M.js                68.75 kB │ gzip: 27.20 kB
+examples/vue-hybrid/dist/assets/index-5Bcjz4yL.js                      91.88 kB │ gzip: 35.57 kB
+
+✓ built in 115ms

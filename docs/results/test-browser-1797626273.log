@@ -1,0 +1,51 @@
+
+> sidepages@0.5.0 test:browser
+> npm run build && node tests/suite.mjs browser
+
+
+> sidepages@0.5.0 build
+> tsc
+
+Testing react
+✔ /site/ dev react Router and static page round trip (1183.505042ms)
+✔ /site/ preview react Router and static page round trip (995.232417ms)
+✔ / dev react Router and static page round trip (993.966125ms)
+✔ / preview react Router and static page round trip (950.351292ms)
+✔ pure site remains readable and navigable with JavaScript disabled (541.554458ms)
+✔ shared lazy styles survive either page order, no SPA JS on either page (378.707417ms)
+✔ G03: SPA login and initial JS match vanilla Vite after adding a data-driven blog (553.292417ms)
+ℹ SPA first JS gzip bytes (Vite, hybrid): 128278, 128278
+✔ pure site: static HTML, styles and ordinary links work under a base with JS disabled (388.174209ms)
+✔ G03/G08: compare real SPA and calculator to vanilla Vite and a hand-written entry (918.019666ms)
+ℹ {"spa":81762,"hybrid":82472,"spaDelta":710,"hand":67721,"calc":68159,"calcDelta":438,"jsonBytes":22}
+✔ G08: one mount, stable DOM and isolated scripts in static mode (1403.976042ms)
+✔ G08: one mount, stable DOM and isolated scripts in hybrid mode (1131.0595ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6295.388625
+Testing vue
+✔ /site/ dev vue Router and static page round trip (1179.28275ms)
+✔ /site/ preview vue Router and static page round trip (1199.798167ms)
+✔ / dev vue Router and static page round trip (914.248084ms)
+✔ / preview vue Router and static page round trip (1077.417916ms)
+✔ shared lazy styles survive either page order, no SPA JS on either page (369.14925ms)
+✔ G03: SPA login and initial JS match vanilla Vite after adding a data-driven blog (401.395917ms)
+ℹ SPA first JS gzip bytes (Vite, hybrid): 37182, 37182
+✔ pure site: static HTML, styles and ordinary links work under a base with JS disabled (411.088ms)
+✔ G03/G08: compare real SPA and calculator to vanilla Vite and a hand-written entry (828.834417ms)
+ℹ {"spa":35024,"hybrid":35161,"spaDelta":137,"hand":26869,"calc":26989,"calcDelta":120,"jsonBytes":22}
+✔ G08: one mount, stable DOM and isolated scripts in static mode (1241.35ms)
+✔ G08: one mount, stable DOM and isolated scripts in hybrid mode (997.259667ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5880.213291

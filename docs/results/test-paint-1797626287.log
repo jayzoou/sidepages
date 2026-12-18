@@ -1,0 +1,30 @@
+
+> sidepages@0.5.0 test:paint
+> npm run build && node tests/suite.mjs paint
+
+
+> sidepages@0.5.0 build
+> tsc
+
+Testing react
+✔ Cold static article next to an interactive page (2803.561125ms)
+ℹ {"bytes":4419,"samples":{"manual.html":[[208,208,0],[204,204,0],[200,200,0],[200,200,0],[196,196,0]],"article/":[[196,196,0],[200,200,0],[200,200,0],[200,200,0],[200,200,0]]}}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3064.905583
+Testing vue
+✔ Cold static article next to an interactive page (2911.19325ms)
+ℹ {"bytes":4419,"samples":{"manual.html":[[200,200,0],[204,204,0],[200,200,0],[200,200,0],[200,200,0]],"article/":[[200,200,0],[200,200,0],[216,216,0],[200,200,0],[204,204,0]]}}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3268.302083

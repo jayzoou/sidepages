@@ -1,0 +1,43 @@
+body {
+  margin: 0;
+  background: #f7f7f1;
+  color: #193e34;
+  font:
+    18px/1.8 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 38rem;
+  margin: 14vh auto;
+  padding: 0 1.5rem;
+}
+small {
+  font: bold 13px monospace;
+  letter-spacing: 0.12em;
+  color: #317557;
+}
+h1 {
+  font-size: clamp(2rem, 8vw, 3rem);
+  line-height: 1.25;
+}
+button {
+  color: white;
+  font: inherit;
+  padding: 0.45em 1.2em;
+  background: #165b45;
+  border: 0;
+  border-radius: 0.5rem;
+}
+nav {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+a {
+  color: #136148;
+  text-underline-offset: 0.25em;
+}
+button,
+summary {
+  cursor: pointer;
+}

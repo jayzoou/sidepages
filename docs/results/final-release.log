@@ -1,0 +1,425 @@
+
+> sidepages@1.0.0 release:check
+> npm run format:check && npm run typecheck && npm run build:examples && npm test && npm run test:browser && npm run test:deploy && npm run test:paint && node tests/package.mjs --keep
+
+
+> sidepages@1.0.0 format:check
+> prettier --check src tests examples/*/src examples/*/vite.config.ts
+
+Checking formatting...
+All matched files use Prettier code style!
+
+> sidepages@1.0.0 typecheck
+> tsc --noEmit && tsc && tsc -p examples/static-blog --noEmit && tsc -p examples/react-hybrid --noEmit && vue-tsc -p examples/vue-hybrid --noEmit
+
+
+> sidepages@1.0.0 build:examples
+> npm run build && vite build examples/react-hybrid && vite build examples/static-blog && vite build examples/vue-hybrid
+
+
+> sidepages@1.0.0 build
+> tsc
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 26 modules transformed.
+rendering chunks...
+[sidepages] 3 pages in 201 ms · SPA index.html
+computing gzip size...
+examples/react-hybrid/dist/sidepages.json                     0.25 kB │ gzip:  0.16 kB
+examples/react-hybrid/dist/404.html                           0.33 kB │ gzip:  0.27 kB
+examples/react-hybrid/dist/index.html                         0.46 kB │ gzip:  0.32 kB
+examples/react-hybrid/dist/help/index.html                    0.64 kB │ gzip:  0.50 kB
+examples/react-hybrid/dist/calculator/index.html              0.87 kB │ gzip:  0.59 kB
+examples/react-hybrid/dist/assets/jsx-runtime-Dc4cqc2Y.css    0.47 kB │ gzip:  0.33 kB
+examples/react-hybrid/dist/assets/Settings-iiZFmK8q.js        0.29 kB │ gzip:  0.25 kB
+examples/react-hybrid/dist/assets/sidepages-0-CkW9KK8V.js     0.89 kB │ gzip:  0.59 kB
+examples/react-hybrid/dist/assets/index-CQAc1bgJ.js          41.01 kB │ gzip: 15.02 kB
+examples/react-hybrid/dist/assets/jsx-runtime-DHDg_uZd.js   218.93 kB │ gzip: 68.23 kB
+
+✓ built in 255ms
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 2 modules transformed.
+rendering chunks...
+[sidepages] 4 pages in 45 ms · SPA off
+computing gzip size...
+examples/static-blog/dist/sidepages.json                   0.30 kB │ gzip: 0.17 kB
+examples/static-blog/dist/blog/first-post/index.html       1.06 kB │ gzip: 0.72 kB
+examples/static-blog/dist/blog/getting-started/index.html  1.08 kB │ gzip: 0.74 kB
+examples/static-blog/dist/blog/page-data/index.html        1.11 kB │ gzip: 0.75 kB
+examples/static-blog/dist/index.html                       1.21 kB │ gzip: 0.78 kB
+examples/static-blog/dist/assets/site-DfjIreIl.css         0.85 kB │ gzip: 0.47 kB
+
+✓ built in 53ms
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 39 modules transformed.
+rendering chunks...
+[sidepages] 5 pages in 70 ms · SPA index.html
+computing gzip size...
+examples/vue-hybrid/dist/sidepages.json                                 0.35 kB │ gzip:  0.18 kB
+examples/vue-hybrid/dist/index.html                                     0.41 kB │ gzip:  0.30 kB
+examples/vue-hybrid/dist/404.html                                       0.45 kB │ gzip:  0.31 kB
+examples/vue-hybrid/dist/help/navigation/index.html                     0.71 kB │ gzip:  0.45 kB
+examples/vue-hybrid/dist/help/storage/index.html                        0.74 kB │ gzip:  0.45 kB
+examples/vue-hybrid/dist/calculator/index.html                          1.06 kB │ gzip:  0.59 kB
+examples/vue-hybrid/dist/help/index.html                                1.10 kB │ gzip:  0.63 kB
+examples/vue-hybrid/dist/assets/page1-BTldCi8B.css                      0.10 kB │ gzip:  0.10 kB
+examples/vue-hybrid/dist/assets/page3-DTzPMQ1w.css                      0.21 kB │ gzip:  0.15 kB
+examples/vue-hybrid/dist/assets/site-Dvas44AL.css                       0.63 kB │ gzip:  0.38 kB
+examples/vue-hybrid/dist/assets/_plugin-vue_export-helper-BDNMzG2s.js   0.08 kB │ gzip:  0.09 kB
+examples/vue-hybrid/dist/assets/Settings-JxHhhMK_.js                    0.52 kB │ gzip:  0.42 kB
+examples/vue-hybrid/dist/assets/sidepages-0-BCnvGp6M.js                68.75 kB │ gzip: 27.20 kB
+examples/vue-hybrid/dist/assets/index-5Bcjz4yL.js                      91.88 kB │ gzip: 35.57 kB
+
+✓ built in 117ms
+
+> sidepages@1.0.0 test
+> npm run build && node tests/suite.mjs
+
+
+> sidepages@1.0.0 build
+> tsc
+
+Testing react
+✔ public entry points are explicit and accept only documented options (676.982167ms)
+✔ base boundaries are checked before Vite normalizes the URL (45.820375ms)
+✔ asset audit respects case-sensitive hosts and copyPublicDir (73.023333ms)
+✔ non-document requests and the reserved assets directory never load the SPA (154.221125ms)
+✔ A dev and preview (297.820166ms)
+✔ B dev and preview (133.202708ms)
+✔ C dev and preview (111.383666ms)
+✔ D dev and preview (54.849375ms)
+✔ sub dev and preview (152.563584ms)
+✔ data runs once, merged head is escaped and scoped, unused data stays off disk (140.430125ms)
+✔ client entry cannot import companion data code (12.830958ms)
+✔ nested dynamic segments with index, shared CSS and a non-rendered draft (107.289958ms)
+✔ dev refreshes data, imported content and stale paths without a restart (263.873458ms)
+✔ reports route conflicts, malformed input and loader failures with source and phase (469.197417ms)
+✔ static data modules reject bad output and report loader and URL (79.646917ms)
+✔ dynamic entries cannot shadow reserved destinations (73.316ms)
+✔ existing SPA data modules outside the pages directory still work (18.083583ms)
+✔ publish images referenced by props and CSS, but not unused server assets (32.445834ms)
+✔ reject sparse JSON arrays with a non-index property masking the hole (0.708291ms)
+✔ HTML validation handles mixed-case preload tokens and embedded whitespace (1.826625ms)
+✔ deployed file lookup, method guards and proxy boundaries (153.474333ms)
+✔ Vite dev and preview pass API requests to the existing upstream (130.5535ms)
+✔ broken local asset references fail the build (25.201792ms)
+✔ dev scopes a failed loader to its template and retries after a failure (121.59275ms)
+✔ HTML negotiation and dotted deep links work across dev, preview and Fetch (136.157542ms)
+✔ hydrate true selects static routes only, false and [] leave no client artifacts (223.585584ms)
+✔ hydrate rejects missing concrete URLs, patterns and base-prefixed targets (183.887417ms)
+✔ one entry per selected template, escaped payload per URL, no loader code or secret in artifacts (348.499417ms)
+✔ reject lossy JSON props at build time with the page path and source (214.407542ms)
+✔ hydrated component cannot pull data files into client graph (29.887166ms)
+✔ conflicts and unsupported inputs fail before writing pages (219.977833ms)
+✔ dev watches new files and removes deleted routes (58.192458ms)
+✔ static CSS follows shared React.lazy dependencies without leaking sibling styles (48.5505ms)
+✔ nested base, Unicode routes, CSS modules, extensionless public assets and HEAD (147.594417ms)
+✔ client-only code is never evaluated by the server and identical CSS is emitted once (79.2195ms)
+✔ preview serves compiled HTML without loading changed page modules (73.559458ms)
+✔ R01 / (1.0895ms)
+✔ R02 /dashboard?tab=2 (0.069ms)
+✔ R03 /help/ (0.074083ms)
+✔ R04 /help?x=1 (0.180208ms)
+✔ R05 /help/missing/ (0.203875ms)
+✔ R06 /assets/missing.js (0.051792ms)
+✔ R07 / (0.146458ms)
+✔ R08 /login (0.06475ms)
+✔ R09 /app/settings (0.230292ms)
+✔ R10 /apple/ (0.269458ms)
+✔ R11 /unknown/ (0.1085ms)
+✔ R12 /site/help/ (0.035333ms)
+✔ boundaries and invalid options (1.28075ms)
+✔ G06: 1,000 concrete pages from one template, no missing pages or cross-page state (2044.546291ms)
+ℹ {"pages":1000,"ms":1819,"builds":["client","ssr"],"js":0}
+✔ G06: 1,000 individual components, same compilation count (2957.937167ms)
+ℹ {"pages":1000,"ms":2472,"builds":["client","ssr"],"js":0}
+ℹ tests 51
+ℹ suites 0
+ℹ pass 51
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5197.699334
+Testing vue
+✔ public entry points are explicit and accept only documented options (539.571917ms)
+✔ base boundaries are checked before Vite normalizes the URL (43.92825ms)
+✔ asset audit respects case-sensitive hosts and copyPublicDir (71.154834ms)
+✔ non-document requests and the reserved assets directory never load the SPA (125.744542ms)
+✔ A dev and preview (268.315417ms)
+✔ B dev and preview (108.017125ms)
+✔ C dev and preview (79.706916ms)
+✔ D dev and preview (48.80625ms)
+✔ sub dev and preview (110.244917ms)
+✔ data runs once, merged head is escaped and scoped, unused data stays off disk (114.688334ms)
+✔ client entry cannot import companion data code (12.072166ms)
+✔ deployed file lookup, method guards and proxy boundaries (144.749292ms)
+✔ Vite dev and preview pass API requests to the existing upstream (113.088791ms)
+✔ broken local asset references fail the build (29.462917ms)
+✔ dev scopes a failed loader to its template and retries after a failure (124.245417ms)
+✔ HTML negotiation and dotted deep links work across dev, preview and Fetch (118.376208ms)
+✔ hydrate true selects static routes only, false and [] leave no client artifacts (212.806584ms)
+✔ hydrate rejects missing concrete URLs, patterns and base-prefixed targets (193.271458ms)
+✔ one entry per selected template, escaped payload per URL, no loader code or secret in artifacts (325.32625ms)
+✔ reject lossy JSON props at build time with the page path and source (182.480167ms)
+✔ hydrated component cannot pull data files into client graph (32.251166ms)
+✔ G06: 1,000 concrete pages from one template, no missing pages or cross-page state (1896.098042ms)
+ℹ {"pages":1000,"ms":1639,"builds":["client","ssr"],"js":0}
+✔ G06: 1,000 individual components, same compilation count (3908.973166ms)
+ℹ {"pages":1000,"ms":3511,"builds":["client","ssr"],"js":0}
+✔ Vue fails on async setup errors and unsupported teleport targets (101.731084ms)
+✔ Vue dev requests get fresh application state, SSR context and head (76.480708ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6017.591833
+
+> sidepages@1.0.0 test:browser
+> npm run build && node tests/suite.mjs browser
+
+
+> sidepages@1.0.0 build
+> tsc
+
+Testing react
+✔ /site/ dev react Router and static page round trip (1381.618542ms)
+✔ /site/ preview react Router and static page round trip (987.810041ms)
+✔ / dev react Router and static page round trip (1046.143917ms)
+✔ / preview react Router and static page round trip (950.811792ms)
+✔ pure site remains readable and navigable with JavaScript disabled (595.744833ms)
+✔ shared lazy styles survive either page order, no SPA JS on either page (437.093583ms)
+✔ G03: SPA login and initial JS match vanilla Vite after adding a data-driven blog (602.537958ms)
+ℹ SPA first JS gzip bytes (Vite, hybrid): 128283, 128283
+✔ pure site: static HTML, styles and ordinary links work under a base with JS disabled (406.891542ms)
+✔ SPA component edits preserve live state and the current document alongside SSG (356.052917ms)
+✔ G03/G08: compare real SPA and calculator to vanilla Vite and a hand-written entry (1133.72175ms)
+ℹ {"spa":81765,"hybrid":82474,"spaDelta":709,"hand":67721,"calc":68159,"calcDelta":438,"jsonBytes":22}
+✔ G08: one mount, stable DOM and isolated scripts in static mode (1592.591333ms)
+✔ G08: one mount, stable DOM and isolated scripts in hybrid mode (1227.786ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7171.932208
+Testing vue
+✔ /site/ dev vue Router and static page round trip (1161.50775ms)
+✔ /site/ preview vue Router and static page round trip (1243.567708ms)
+✔ / dev vue Router and static page round trip (924.156ms)
+✔ / preview vue Router and static page round trip (1073.181458ms)
+✔ shared lazy styles survive either page order, no SPA JS on either page (382.637875ms)
+✔ G03: SPA login and initial JS match vanilla Vite after adding a data-driven blog (417.978292ms)
+ℹ SPA first JS gzip bytes (Vite, hybrid): 37189, 37189
+✔ pure site: static HTML, styles and ordinary links work under a base with JS disabled (381.289542ms)
+✔ SPA component edits preserve live state and the current document alongside SSG (303.4225ms)
+✔ G03/G08: compare real SPA and calculator to vanilla Vite and a hand-written entry (873.60075ms)
+ℹ {"spa":35023,"hybrid":35166,"spaDelta":143,"hand":26869,"calc":26989,"calcDelta":120,"jsonBytes":22}
+✔ G08: one mount, stable DOM and isolated scripts in static mode (1289.291334ms)
+✔ G08: one mount, stable DOM and isolated scripts in hybrid mode (1038.798292ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6218.98625
+
+> sidepages@1.0.0 test:deploy
+> npm run build && node tests/suite.mjs deploy
+
+
+> sidepages@1.0.0 build
+> tsc
+
+Testing react
+docs/results/apache-react-1797629492046.jsonl
+Syntax OK
+✔ Apache react A (246.415708ms)
+Syntax OK
+✔ Apache react B (117.206792ms)
+Syntax OK
+✔ Apache react C (108.680875ms)
+Syntax OK
+✔ Apache react D (72.803708ms)
+Syntax OK
+✔ Apache react sub (638.461834ms)
+Syntax OK
+✔ Apache serves Router, interactive calculator and static article on a nested base (583.905583ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2057.410792
+Testing vue
+docs/results/apache-vue-1797629494219.jsonl
+Syntax OK
+✔ Apache vue A (285.83525ms)
+Syntax OK
+✔ Apache vue B (139.78325ms)
+Syntax OK
+✔ Apache vue C (104.34425ms)
+Syntax OK
+✔ Apache vue D (75.427458ms)
+Syntax OK
+✔ Apache vue sub (135.248125ms)
+Syntax OK
+✔ Apache serves Router, interactive calculator and static article on a nested base (1112.247708ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2203.583625
+
+> sidepages@1.0.0 test:paint
+> npm run build && node tests/suite.mjs paint
+
+
+> sidepages@1.0.0 build
+> tsc
+
+Testing react
+✔ Cold static article next to an interactive page (2920.464917ms)
+ℹ {"bytes":4419,"samples":{"manual.html":[[216,216,0],[204,204,0],[204,204,0],[204,204,0],[200,200,0]],"article/":[[204,204,0],[200,200,0],[200,200,0],[204,204,0],[200,200,0]]},"manualTimes":[204,204],"articleTimes":[200,200]}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3204.072667
+Testing vue
+✔ Cold static article next to an interactive page (2889.651958ms)
+ℹ {"bytes":4419,"samples":{"manual.html":[[200,200,0],[204,204,0],[200,200,0],[200,200,0],[200,200,0]],"article/":[[200,200,0],[204,204,0],[204,204,0],[200,200,0],[204,204,0]]},"manualTimes":[200,200],"articleTimes":[204,204]}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3192.136458
+sidepages-1.0.0.tgz 44 files, sha256 1c9f90e68f682562a59778d23b738f2960adf08ba5a7a06c175aeb2629e7e6f0
+{ tarballBytes: 40766, unpackedBytes: 123706 }
+react isolated consumer
+README passed en react
+README passed en blog
+README passed zh-CN react
+README passed zh-CN blog
+{ elapsedMs: 97, htmlBytes: 352 }
+✔ /site/ dev react Router and static page round trip (1159.044709ms)
+✔ /site/ preview react Router and static page round trip (1183.334125ms)
+✔ / dev react Router and static page round trip (1048.691583ms)
+✔ / preview react Router and static page round trip (1000.119083ms)
+✔ pure site remains readable and navigable with JavaScript disabled (606.513916ms)
+✔ shared lazy styles survive either page order, no SPA JS on either page (437.524667ms)
+✔ G03: SPA login and initial JS match vanilla Vite after adding a data-driven blog (586.325083ms)
+ℹ SPA first JS gzip bytes (Vite, hybrid): 128318, 128318
+✔ pure site: static HTML, styles and ordinary links work under a base with JS disabled (426.8905ms)
+✔ SPA component edits preserve live state and the current document alongside SSG (405.719417ms)
+✔ G03/G08: compare real SPA and calculator to vanilla Vite and a hand-written entry (862.397917ms)
+ℹ {"spa":81765,"hybrid":82472,"spaDelta":707,"hand":67721,"calc":68159,"calcDelta":438,"jsonBytes":22}
+✔ public entry points are explicit and accept only documented options (611.107542ms)
+✔ base boundaries are checked before Vite normalizes the URL (48.520209ms)
+✔ asset audit respects case-sensitive hosts and copyPublicDir (81.149334ms)
+✔ non-document requests and the reserved assets directory never load the SPA (150.809625ms)
+✔ A dev and preview (303.730583ms)
+✔ B dev and preview (129.814958ms)
+✔ C dev and preview (107.643042ms)
+✔ D dev and preview (52.046167ms)
+✔ sub dev and preview (139.773125ms)
+✔ data runs once, merged head is escaped and scoped, unused data stays off disk (129.421125ms)
+✔ client entry cannot import companion data code (12.5755ms)
+✔ deployed file lookup, method guards and proxy boundaries (148.721291ms)
+✔ Vite dev and preview pass API requests to the existing upstream (144.600292ms)
+✔ broken local asset references fail the build (35.836333ms)
+✔ dev scopes a failed loader to its template and retries after a failure (135.743542ms)
+✔ HTML negotiation and dotted deep links work across dev, preview and Fetch (150.017333ms)
+✔ hydrate true selects static routes only, false and [] leave no client artifacts (332.298ms)
+✔ hydrate rejects missing concrete URLs, patterns and base-prefixed targets (303.44225ms)
+✔ one entry per selected template, escaped payload per URL, no loader code or secret in artifacts (499.560667ms)
+✔ reject lossy JSON props at build time with the page path and source (306.853166ms)
+✔ hydrated component cannot pull data files into client graph (51.715917ms)
+✔ G08: one mount, stable DOM and isolated scripts in static mode (1455.723042ms)
+✔ G08: one mount, stable DOM and isolated scripts in hybrid mode (1328.5645ms)
+✔ G06: 1,000 concrete pages from one template, no missing pages or cross-page state (2289.2075ms)
+ℹ {"pages":1000,"ms":2002,"builds":["client","ssr"],"js":0}
+✔ G06: 1,000 individual components, same compilation count (4676.090417ms)
+ℹ {"pages":1000,"ms":4030,"builds":["client","ssr"],"js":0}
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23453.674583
+vue isolated consumer
+README passed en vue
+README passed zh-CN vue
+{ elapsedMs: 152, htmlBytes: 352 }
+✔ /site/ dev vue Router and static page round trip (1373.189542ms)
+✔ /site/ preview vue Router and static page round trip (1449.245667ms)
+✔ / dev vue Router and static page round trip (1164.543625ms)
+✔ / preview vue Router and static page round trip (1434.99175ms)
+✔ shared lazy styles survive either page order, no SPA JS on either page (593.521125ms)
+✔ G03: SPA login and initial JS match vanilla Vite after adding a data-driven blog (493.398125ms)
+ℹ SPA first JS gzip bytes (Vite, hybrid): 37224, 37224
+✔ pure site: static HTML, styles and ordinary links work under a base with JS disabled (457.646292ms)
+✔ SPA component edits preserve live state and the current document alongside SSG (369.260542ms)
+✔ G03/G08: compare real SPA and calculator to vanilla Vite and a hand-written entry (1029.082917ms)
+ℹ {"spa":35022,"hybrid":35166,"spaDelta":144,"hand":26869,"calc":26989,"calcDelta":120,"jsonBytes":22}
+✔ public entry points are explicit and accept only documented options (633.804167ms)
+✔ base boundaries are checked before Vite normalizes the URL (43.864958ms)
+✔ asset audit respects case-sensitive hosts and copyPublicDir (82.247667ms)
+✔ non-document requests and the reserved assets directory never load the SPA (240.335833ms)
+✔ A dev and preview (354.758125ms)
+✔ B dev and preview (123.319375ms)
+✔ C dev and preview (117.343916ms)
+✔ D dev and preview (59.467333ms)
+✔ sub dev and preview (157.952834ms)
+✔ data runs once, merged head is escaped and scoped, unused data stays off disk (167.662959ms)
+✔ client entry cannot import companion data code (22.128084ms)
+✔ deployed file lookup, method guards and proxy boundaries (144.836333ms)
+✔ Vite dev and preview pass API requests to the existing upstream (116.262875ms)
+✔ broken local asset references fail the build (31.956833ms)
+✔ dev scopes a failed loader to its template and retries after a failure (118.605333ms)
+✔ HTML negotiation and dotted deep links work across dev, preview and Fetch (131.108875ms)
+✔ hydrate true selects static routes only, false and [] leave no client artifacts (215.701667ms)
+✔ hydrate rejects missing concrete URLs, patterns and base-prefixed targets (175.189875ms)
+✔ one entry per selected template, escaped payload per URL, no loader code or secret in artifacts (270.854375ms)
+✔ reject lossy JSON props at build time with the page path and source (206.292542ms)
+✔ hydrated component cannot pull data files into client graph (37.793333ms)
+✔ G08: one mount, stable DOM and isolated scripts in static mode (1241.129125ms)
+✔ G08: one mount, stable DOM and isolated scripts in hybrid mode (1063.845041ms)
+✔ G06: 1,000 concrete pages from one template, no missing pages or cross-page state (1883.850708ms)
+ℹ {"pages":1000,"ms":1654,"builds":["client","ssr"],"js":0}
+✔ G06: 1,000 individual components, same compilation count (3683.559084ms)
+ℹ {"pages":1000,"ms":3225,"builds":["client","ssr"],"js":0}
+✔ Vue fails on async setup errors and unsupported teleport targets (99.186458ms)
+✔ Vue dev requests get fresh application state, SSR context and head (69.377583ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22514.559209
+Verified local tarball: releases/1.0.0/sidepages-1.0.0.tgz

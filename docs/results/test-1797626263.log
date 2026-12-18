@@ -1,0 +1,92 @@
+
+> sidepages@0.5.0 test
+> npm run build && node tests/suite.mjs
+
+
+> sidepages@0.5.0 build
+> tsc
+
+Testing react
+✔ A dev and preview (290.283333ms)
+✔ B dev and preview (136.727625ms)
+✔ C dev and preview (116.988334ms)
+✔ D dev and preview (45.927ms)
+✔ sub dev and preview (141.404541ms)
+✔ data runs once, merged head is escaped and scoped, unused data stays off disk (124.453458ms)
+✔ client entry cannot import companion data code (13.103958ms)
+✔ nested dynamic segments with index, shared CSS and a non-rendered draft (81.513292ms)
+✔ dev refreshes data, imported content and stale paths without a restart (263.488375ms)
+✔ reports route conflicts, malformed input and loader failures with source and phase (478.5005ms)
+✔ static data modules reject bad output and report loader and URL (78.274292ms)
+✔ dynamic entries cannot shadow reserved destinations (67.145416ms)
+✔ existing SPA data modules outside the pages directory still work (17.346958ms)
+✔ publish images referenced by props and CSS, but not unused server assets (32.326291ms)
+✔ deployed file lookup, method guards and proxy boundaries (132.2125ms)
+✔ Vite dev and preview pass API requests to the existing upstream (130.560166ms)
+✔ broken local asset references fail the build (25.482166ms)
+✔ hydrate true selects static routes only, false and [] leave no client artifacts (213.959417ms)
+✔ hydrate rejects missing concrete URLs, patterns and base-prefixed targets (191.878375ms)
+✔ one entry per selected template, escaped payload per URL, no loader code or secret in artifacts (336.1795ms)
+✔ reject lossy JSON props at build time with the page path and source (200.347709ms)
+✔ hydrated component cannot pull data files into client graph (31.261666ms)
+✔ conflicts and unsupported inputs fail before writing pages (185.347541ms)
+✔ dev watches new files and removes deleted routes (60.068959ms)
+✔ static CSS follows shared React.lazy dependencies without leaking sibling styles (43.297417ms)
+✔ nested base, Unicode routes, CSS modules, extensionless public assets and HEAD (150.998916ms)
+✔ client-only code is never evaluated by the server and identical CSS is emitted once (66.807875ms)
+✔ preview serves compiled HTML without loading changed page modules (60.61275ms)
+✔ R01 / (0.733875ms)
+✔ R02 /dashboard?tab=2 (0.101125ms)
+✔ R03 /help/ (0.037917ms)
+✔ R04 /help?x=1 (0.071458ms)
+✔ R05 /help/missing/ (0.088958ms)
+✔ R06 /assets/missing.js (0.035083ms)
+✔ R07 / (0.06ms)
+✔ R08 /login (0.028375ms)
+✔ R09 /app/settings (0.167667ms)
+✔ R10 /apple/ (0.227291ms)
+✔ R11 /unknown/ (0.06425ms)
+✔ R12 /site/help/ (0.024917ms)
+✔ boundaries and invalid options (0.795ms)
+✔ G06: 1,000 concrete pages from one template, no missing pages or cross-page state (1911.584417ms)
+ℹ {"pages":1000,"ms":1712,"builds":["client","ssr"],"js":0}
+✔ G06: 1,000 individual components, same compilation count (2576.156458ms)
+ℹ {"pages":1000,"ms":2244,"builds":["client","ssr"],"js":0}
+ℹ tests 43
+ℹ suites 0
+ℹ pass 43
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4659.891458
+Testing vue
+✔ A dev and preview (277.548292ms)
+✔ B dev and preview (112.185833ms)
+✔ C dev and preview (68.387125ms)
+✔ D dev and preview (42.902208ms)
+✔ sub dev and preview (113.87275ms)
+✔ data runs once, merged head is escaped and scoped, unused data stays off disk (122.540458ms)
+✔ client entry cannot import companion data code (12.04625ms)
+✔ deployed file lookup, method guards and proxy boundaries (150.426875ms)
+✔ Vite dev and preview pass API requests to the existing upstream (123.280792ms)
+✔ broken local asset references fail the build (29.673375ms)
+✔ hydrate true selects static routes only, false and [] leave no client artifacts (229.196417ms)
+✔ hydrate rejects missing concrete URLs, patterns and base-prefixed targets (182.462625ms)
+✔ one entry per selected template, escaped payload per URL, no loader code or secret in artifacts (302.414542ms)
+✔ reject lossy JSON props at build time with the page path and source (196.097709ms)
+✔ hydrated component cannot pull data files into client graph (33.818666ms)
+✔ G06: 1,000 concrete pages from one template, no missing pages or cross-page state (1795.944167ms)
+ℹ {"pages":1000,"ms":1612,"builds":["client","ssr"],"js":0}
+✔ G06: 1,000 individual components, same compilation count (3070.285917ms)
+ℹ {"pages":1000,"ms":2711,"builds":["client","ssr"],"js":0}
+✔ Vue fails on async setup errors and unsupported teleport targets (108.924708ms)
+✔ Vue dev requests get fresh application state, SSR context and head (79.40775ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5107.511125

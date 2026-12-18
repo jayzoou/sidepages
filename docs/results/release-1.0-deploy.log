@@ -1,0 +1,52 @@
+
+> sidepages@1.0.0 test:deploy
+> npm run build && node tests/suite.mjs deploy
+
+
+> sidepages@1.0.0 build
+> tsc
+
+Testing react
+docs/results/apache-react-1797626871217.jsonl
+Syntax OK
+✔ Apache react A (216.74125ms)
+Syntax OK
+✔ Apache react B (124.702042ms)
+Syntax OK
+✔ Apache react C (122.788167ms)
+Syntax OK
+✔ Apache react D (84.468291ms)
+Syntax OK
+✔ Apache react sub (140.965041ms)
+Syntax OK
+✔ Apache serves Router, interactive calculator and static article on a nested base (674.249792ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1692.829125
+Testing vue
+docs/results/apache-vue-1797626872992.jsonl
+Syntax OK
+✔ Apache vue A (230.361541ms)
+Syntax OK
+✔ Apache vue B (115.971375ms)
+Syntax OK
+✔ Apache vue C (103.931334ms)
+Syntax OK
+✔ Apache vue D (74.797042ms)
+Syntax OK
+✔ Apache vue sub (130.030375ms)
+Syntax OK
+✔ Apache serves Router, interactive calculator and static article on a nested base (1143.542667ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2149.153333

@@ -1,0 +1,130 @@
+<temp>
+Wrote to <temp>/react-hybrid/package.json:
+
+{
+  "name": "react-hybrid",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
+
+
+
+
+added 7 packages in 413ms
+
+added 25 packages in 1s
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 26 modules transformed.
+rendering chunks...
+[sidepages] 3 pages in 197 ms · SPA index.html
+computing gzip size...
+dist/sidepages.json                     0.25 kB │ gzip:  0.16 kB
+dist/404.html                           0.33 kB │ gzip:  0.27 kB
+dist/index.html                         0.46 kB │ gzip:  0.31 kB
+dist/help/index.html                    0.64 kB │ gzip:  0.50 kB
+dist/calculator/index.html              0.87 kB │ gzip:  0.59 kB
+dist/assets/jsx-runtime-Dc4cqc2Y.css    0.47 kB │ gzip:  0.33 kB
+dist/assets/Settings-ATqnM5vS.js        0.29 kB │ gzip:  0.25 kB
+dist/assets/sidepages-0-CkW9KK8V.js     0.89 kB │ gzip:  0.59 kB
+dist/assets/index-BqdexFL6.js          41.01 kB │ gzip: 15.02 kB
+dist/assets/jsx-runtime-DHDg_uZd.js   218.93 kB │ gzip: 68.23 kB
+
+✓ built in 256ms
+standalone OK react-hybrid [ '/calculator/', '/help/' ]
+Wrote to <temp>/vue-hybrid/package.json:
+
+{
+  "name": "vue-hybrid",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
+
+
+
+
+added 25 packages in 400ms
+
+added 32 packages in 2s
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 39 modules transformed.
+rendering chunks...
+[sidepages] 5 pages in 252 ms · SPA index.html
+computing gzip size...
+dist/sidepages.json                                 0.35 kB │ gzip:  0.18 kB
+dist/index.html                                     0.41 kB │ gzip:  0.30 kB
+dist/404.html                                       0.45 kB │ gzip:  0.31 kB
+dist/help/navigation/index.html                     0.71 kB │ gzip:  0.45 kB
+dist/help/storage/index.html                        0.74 kB │ gzip:  0.45 kB
+dist/calculator/index.html                          1.06 kB │ gzip:  0.59 kB
+dist/help/index.html                                1.10 kB │ gzip:  0.63 kB
+dist/assets/page1-BTldCi8B.css                      0.10 kB │ gzip:  0.10 kB
+dist/assets/page3-DTzPMQ1w.css                      0.21 kB │ gzip:  0.15 kB
+dist/assets/site-Dvas44AL.css                       0.63 kB │ gzip:  0.38 kB
+dist/assets/_plugin-vue_export-helper-BDNMzG2s.js   0.08 kB │ gzip:  0.09 kB
+dist/assets/Settings-ClAxdSS_.js                    0.52 kB │ gzip:  0.42 kB
+dist/assets/sidepages-0-BCnvGp6M.js                68.75 kB │ gzip: 27.20 kB
+dist/assets/index-sTT6f06o.js                      91.88 kB │ gzip: 35.56 kB
+
+✓ built in 318ms
+standalone OK vue-hybrid [ '/calculator/', '/help/navigation/', '/help/storage/', '/help/' ]
+Wrote to <temp>/static-blog/package.json:
+
+{
+  "name": "static-blog",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
+
+
+
+
+added 3 packages in 478ms
+
+added 25 packages in 1s
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 2 modules transformed.
+rendering chunks...
+[sidepages] 4 pages in 211 ms · SPA off
+computing gzip size...
+dist/sidepages.json                   0.30 kB │ gzip: 0.17 kB
+dist/blog/first-post/index.html       1.06 kB │ gzip: 0.72 kB
+dist/blog/getting-started/index.html  1.08 kB │ gzip: 0.74 kB
+dist/blog/page-data/index.html        1.11 kB │ gzip: 0.75 kB
+dist/index.html                       1.21 kB │ gzip: 0.78 kB
+dist/assets/site-DfjIreIl.css         0.85 kB │ gzip: 0.47 kB
+
+✓ built in 231ms
+standalone OK static-blog [
+  '/blog/first-post/',
+  '/blog/getting-started/',
+  '/blog/page-data/',
+  '/'
+]
+en react calculator hydration 60 → 80, adjacent help JS 0, warnings/errors 0
+en vue calculator hydration 60 → 80, adjacent help JS 0, warnings/errors 0
+zh-CN react calculator hydration 60 → 80, adjacent help JS 0, warnings/errors 0
+zh-CN vue calculator hydration 60 → 80, adjacent help JS 0, warnings/errors 0

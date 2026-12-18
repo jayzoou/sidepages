@@ -1,0 +1,274 @@
+import { execFileSync } from 'node:child_process'
+import { quickstart } from './readme.mjs'
+import { createHash } from 'node:crypto'
+import { readdir, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { dirname, join, posix } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { tmpdir } from 'node:os'
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+
+const root = await mkdtemp(join(tmpdir(), 'sidepages-consumer-'))
+const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+const run = (args, cwd) => execFileSync(npm, args, { cwd, encoding: 'utf8' })
+try {
+  run(['run', 'build'], process.cwd())
+  const [pack] = JSON.parse(
+    run(['pack', '--pack-destination', root, '--ignore-scripts', '--json'], process.cwd()),
+  )
+  const pkg = JSON.parse(await readFile('package.json', 'utf8'))
+  const lock = JSON.parse(await readFile('package-lock.json', 'utf8'))
+  assert.equal(pack.name, 'sidepages')
+  assert.equal(pack.version, pkg.version)
+  assert.equal(pack.version, lock.version)
+  assert.equal(pack.version, lock.packages[''].version)
+  assert.deepEqual(Object.keys(pkg.exports).sort(), ['./deploy', './react', './vue'])
+  assert.deepEqual(Object.keys(pkg.dependencies), ['parse5'])
+  assert.equal(pkg.optionalDependencies, undefined)
+  assert.equal(pkg.author, 'jayzoou')
+  const repo = 'https://github.com/jayzoou/sidepages'
+  assert.equal(pkg.repository.url, 'git+' + repo + '.git')
+  assert.equal(pkg.homepage, repo + '#readme')
+  assert.equal(pkg.bugs.url, repo + '/issues')
+  const allowed = [
+    'package.json',
+    'README.md',
+    'README.zh-CN.md',
+    ...['en', 'zh-CN'].flatMap((locale) =>
+      ['guide', 'api', 'migration', 'deployment'].map((file) => 'docs/' + locale + '/' + file + '.md'),
+    ),
+    'examples/nginx/hybrid.conf',
+    'CHANGELOG.md',
+    'LICENSE',
+    'docs/api-1.0.zh-CN.md',
+    'docs/migration-1.0.zh-CN.md',
+  ]
+  for (const file of await readdir('src', { recursive: true })) {
+    if (file.endsWith('.ts'))
+      for (const suffix of ['.js', '.d.ts'])
+        allowed.push('dist/' + file.slice(0, -3).replaceAll('\\', '/') + suffix)
+  }
+  assert.deepEqual(pack.files.map((f) => f.path).sort(), allowed.sort())
+  const tarball = await readFile(join(root, pack.filename))
+  const digest = createHash('sha256').update(tarball).digest('hex')
+  console.log(pack.filename, pack.files.length, 'files, sha256', digest)
+  assert.ok(pack.size <= 50 * 1024)
+  for (const file of ['LICENSE', 'README.md']) assert.ok(pack.files.some((f) => f.path === file))
+  assert.ok(!pack.files.some((f) => f.path.includes('.sidepages-')))
+  assert.ok(!pack.files.some((f) => f.path.endsWith('.node')))
+  console.log({ tarballBytes: pack.size, unpackedBytes: pack.unpackedSize })
+  assert.ok(
+    !pack.files.some(
+      (f) =>
+        f.path.startsWith('tests/') ||
+        (f.path.startsWith('examples/') && f.path !== 'examples/nginx/hybrid.conf'),
+    ),
+  )
+  const { devDependencies } = pkg
+
+  for (const framework of ['react', 'vue']) {
+    const app = join(root, framework)
+    await mkdir(app)
+    const put = (name, source) => writeFile(join(app, name), source)
+    const vue = framework === 'vue'
+    assert.ok(pack.files.some((f) => f.path === 'dist/' + framework + '.d.ts'))
+    const selected = [
+      'vite',
+      'typescript',
+      '@types/node',
+      '@vitejs/plugin-' + framework,
+      framework,
+      ...(vue ? [] : ['react-dom', '@types/react', '@types/react-dom']),
+    ]
+    const tools = Object.fromEntries(selected.map((name) => [name, devDependencies[name]]))
+    const install = (...args) =>
+      run(['install', '--ignore-scripts', '--prefer-offline', '--no-audit', '--no-fund', ...args], app)
+    async function checkDependencies(pure) {
+      const { packages } = JSON.parse(await readFile(join(app, 'package-lock.json'), 'utf8'))
+      const blocked = [
+        'sharp',
+        ...(vue
+          ? ['react', 'react-dom', '@types/react', '@vitejs/plugin-react', 'react-router', 'react-router-dom']
+          : ['vue', '@vue/server-renderer', '@vitejs/plugin-vue', 'vue-router']),
+      ]
+      if (pure) blocked.push('react-router', 'react-router-dom', 'vue-router', 'playwright-core')
+      for (const name of blocked)
+        assert.ok(!Object.keys(packages).some((path) => path.endsWith('node_modules/' + name)), name)
+    }
+    console.log(framework + ' isolated consumer')
+    await put(
+      'package.json',
+      JSON.stringify({
+        type: 'module',
+        private: true,
+        devDependencies: { ...tools, sidepages: 'file:../' + pack.filename },
+      }),
+    )
+    install()
+    await checkDependencies(true)
+    const other = vue ? 'react' : 'vue'
+    execFileSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `
+      import assert from 'node:assert/strict'
+      await assert.rejects(import('sidepages/${other}'), /sidepages\\/${other} requires ${other}@/)
+    `,
+      ],
+      { cwd: app },
+    )
+    const base = join(app, 'node_modules/sidepages')
+    for (const file of allowed.filter((f) => f.endsWith('.md'))) {
+      const doc = await readFile(join(base, file), 'utf8')
+      for (const [, link, anchor] of doc.matchAll(/\]\(([^)#\s]*)(?:#([^\s)]+))?\)/g)) {
+        if (link.startsWith('https://')) continue
+        const target = link ? posix.join(posix.dirname(file), link) : file
+        assert.ok(allowed.includes(target), file + ' → ' + link)
+        if (anchor) {
+          const source = await readFile(join(base, target), 'utf8')
+          assert.ok(source.includes('id="' + anchor + '"'), file + ' → ' + target + '#' + anchor)
+        }
+      }
+    }
+    await quickstart(app, framework)
+    await put(
+      'api.ts',
+      (await readFile('tests/api.ts', 'utf8')).replace('sidepages/react', 'sidepages/' + framework),
+    )
+    await put(
+      'vite.config.ts',
+      [
+        "import plugin from '@vitejs/plugin-" + framework + "'",
+        "import { apacheRules,staticHandler,type Manifest } from 'sidepages/deploy'",
+        "import pages, { type Options } from 'sidepages/" + framework + "'",
+        'export default ({mode}:{mode:string})=>{',
+        "const options: Options = {mode:'static',dir:'pages',hydrate:mode==='interactive'?['/sample/']:false}",
+        'return { plugins: [plugin(), pages(options)] }}',
+      ].join('\n'),
+    )
+    await put(
+      'tsconfig.json',
+      JSON.stringify({
+        include: ['*.ts', 'pages'],
+        compilerOptions: {
+          strict: true,
+          noEmit: true,
+          ...(!vue && { jsx: 'react-jsx' }),
+          module: 'NodeNext',
+          target: 'ES2023',
+        },
+      }),
+    )
+    await mkdir(join(app, 'pages'))
+    if (vue) {
+      await put(
+        'pages/index.vue',
+        `<script setup lang="ts">defineProps<{label:string}>()</script><template><h1>{{label}}</h1></template>`,
+      )
+      await put(
+        'pages/[slug].vue',
+        `<script setup lang="ts">defineProps<{text:string}>()</script><template><article>{{text}}</article></template>`,
+      )
+    } else {
+      await put('pages/[slug].tsx', 'export default ({text}:{text:string})=><article>{text}</article>')
+      await put('pages/index.tsx', 'export default ({label}:{label:string}) => <h1>{label}</h1>')
+    }
+    await put(
+      'pages/index.data.ts',
+      "import type { PageData } from 'sidepages/" +
+        framework +
+        "'; export const load=():PageData<{label:string}>=>({props:{label:'Installed'}})",
+    )
+    await put(
+      'pages/[slug].data.ts',
+      "import type { StaticPath } from 'sidepages/" +
+        framework +
+        "'; export function getStaticPaths():StaticPath<{text:string}>[]{return [{params:{slug:'sample'},props:{text:'Packed'},head:{title:'Detail'}}]}",
+    )
+    await put(
+      'probe.mjs',
+      [
+        "import { build, preview } from 'vite'",
+        'const start=performance.now()',
+        "await build({logLevel:'silent'})",
+        'const elapsed=performance.now()-start',
+        "const server=await preview({preview:{host:'127.0.0.1',port:0}})",
+        'try {',
+        ' const response=await fetch(server.resolvedUrls.local[0])',
+        ' const html=await response.text()',
+        " if(!response.ok || !html.includes('<h1>Installed</h1>') || html.includes('<script')) throw Error(html)",
+        " const post=await fetch(new URL('sample/',server.resolvedUrls.local[0]))",
+        ' const article=await post.text()',
+        " if(!post.ok || !article.includes('<title>Detail</title>') || !article.includes('<article>Packed</article>') || article.includes('<script')) throw Error(article)",
+        ' console.log(JSON.stringify({elapsedMs:Math.round(elapsed),htmlBytes:Buffer.byteLength(html+article)}))',
+        '}finally{await server.close()}',
+        "await build({mode:'interactive',logLevel:'silent'})",
+      ].join('\n'),
+    )
+    const metrics = JSON.parse(execFileSync(process.execPath, ['probe.mjs'], { cwd: app, encoding: 'utf8' }))
+    assert.match(await readFile(join(app, 'dist/sample/index.html'), 'utf8'), /sidepages-root/)
+    assert.doesNotMatch(await readFile(join(app, 'dist/index.html'), 'utf8'), /<script/)
+    run(['exec', '--offline', '--', 'tsc', '--noEmit'], app)
+    const browser = await chromium.launch()
+    try {
+      const page = await browser.newPage({ javaScriptEnabled: false })
+      await page.goto(pathToFileURL(join(app, 'dist/index.html')).href)
+      assert.equal(await page.locator('h1').innerText(), 'Installed')
+    } finally {
+      await browser.close()
+    }
+
+    console.log(metrics)
+    // Only add the router and test runner after verifying the standalone site.
+    const router = vue ? 'vue-router' : 'react-router-dom'
+    install(
+      '--save-dev',
+      router + '@' + devDependencies[router],
+      'playwright-core@' + devDependencies['playwright-core'],
+    )
+    await checkDependencies(false)
+    await mkdir(join(app, 'tests'))
+    const tests = [
+      'contract.test.mjs',
+      'compat.test.mjs',
+      'hosting.test.mjs',
+      'scale.test.mjs',
+      'browser.mjs',
+      'hydrate.test.mjs',
+      'interactive.mjs',
+      'budget.mjs',
+      ...(vue ? ['vue.mjs'] : []),
+    ]
+    for (const file of [...tests, 'fixture.mjs', 'scale-cases.mjs', 'matrix.mjs'])
+      await cp(join('tests', file), join(app, 'tests', file))
+    for (const example of [framework + '-hybrid', ...(vue ? [] : ['static-blog'])]) {
+      await cp(join('examples', example), join(app, 'examples', example), {
+        recursive: true,
+        filter: (path) => !/(^|[/\\])(node_modules|dist|\.DS_Store)$/.test(path),
+      })
+    }
+    execFileSync(
+      process.execPath,
+      ['--test', '--test-concurrency=1', '--test-reporter=spec', ...tests.map((name) => join('tests', name))],
+      { cwd: app, env: { ...process.env, SIDEPAGES_FRAMEWORK: framework }, stdio: 'inherit' },
+    )
+  }
+  if (process.argv.includes('--keep')) {
+    const output = join('releases', pack.version, pack.filename)
+    await mkdir(dirname(output), { recursive: true })
+    try {
+      await writeFile(output, tarball, { flag: 'wx' })
+    } catch (err) {
+      if (err.code !== 'EEXIST') throw err
+      assert.ok(
+        (await readFile(output)).equals(tarball),
+        'Different tarball already exists. Choose an empty output directory or archive the earlier candidate first.',
+      )
+    }
+    console.log('Verified local tarball:', output)
+  }
+} finally {
+  await rm(root, { recursive: true, force: true, maxRetries: 3 })
+}
