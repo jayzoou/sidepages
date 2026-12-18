@@ -8,11 +8,30 @@ export async function quickstart(app, framework) {
   const base = join(app, 'node_modules/sidepages')
   for (const locale of ['en', 'zh-CN']) {
     const zh = locale === 'zh-CN'
-    const readme = await readFile(join(base, zh ? 'README.zh-CN.md' : 'README.md'), 'utf8')
+    const readme = await readFile(join(base, zh ? 'docs/zh-CN/quick-start.md' : 'README.md'), 'utf8')
     const guide = await readFile(join(base, 'docs', locale, 'guide.md'), 'utf8')
     assert.match(readme, /^npm install -D sidepages$/m, locale)
     assert.doesNotMatch(readme, /\.tgz\b/, locale)
     assert.match(guide, /^npm install -D sidepages$/m, locale)
+    const site = 'https://jayzoou.github.io/sidepages/' + (zh ? 'zh/' : '')
+    assert.ok(readme.includes(zh ? '[English](../../README.md)' : '[简体中文](./docs/zh-CN/quick-start.md)'))
+    assert.ok(
+      readme.includes(zh ? '为已有的 Vite SPA 添加静态页面' : 'Add static pages to your existing Vite SPA'),
+    )
+    for (const path of [
+      '',
+      'docs/',
+      'examples/',
+      'playground/',
+      'benchmarks/',
+      'docs/getting-started/',
+      'docs/api/',
+      'docs/migration/',
+      'docs/deployment/',
+      'docs/blog/',
+    ]) {
+      assert.ok(readme.includes('](' + site + path + ')'), locale + ' ' + path)
+    }
     const sections = [framework]
     if (framework === 'react') sections.push('blog')
     for (const name of sections) {

@@ -1,6 +1,6 @@
 # 部署
 
-[English](../en/deployment.md) · [中文首页](../../README.zh-CN.md)
+[English](../en/deployment.md) · [中文首页](quick-start.md)
 
 只部署应用的 `dist/`。构建会输出公开的 `sidepages.json` 路径清单。生产托管平台不会自动读取这个文件，需要按其内容配置规则。开发和预览直接使用同一套路径判定。
 

@@ -4,7 +4,7 @@
 
 ## 本轮变化
 
-- 默认使用[英文 README](../README.md)，可切换[简体中文](../README.zh-CN.md)。首屏说明已有 SPA、静态页面和可交互页面的区别。两个框架均用一个 Vite 配置和一个组件接入。完整博客、数据、按页水合与部署另见[指南](zh-CN/guide.md)、[API](zh-CN/api.md)、[部署](zh-CN/deployment.md)和[迁移](zh-CN/migration.md)。
+- 默认使用[英文 README](../README.md)，可切换[简体中文](https://github.com/jayzoou/sidepages/blob/v1.0.0/README.zh-CN.md)。首屏说明已有 SPA、静态页面和可交互页面的区别。两个框架均用一个 Vite 配置和一个组件接入。完整博客、数据、按页水合与部署另见[指南](zh-CN/guide.md)、[API](zh-CN/api.md)、[部署](zh-CN/deployment.md)和[迁移](zh-CN/migration.md)。
 - 开发时按请求匹配候选模板，复用同组的加载过程，出错后允许重试。单个数据源故障不会拖垮无关 SPA 路由、代理、Vite 客户端和其他命名空间。能匹配同一路径形状的动态模板仍需加载。生产构建继续完整校验并拒绝失败的加载器。
 - 保留三个 ESM 子路径与 v1 清单。新增仅返回元数据的 HeadOnly 类型，保留 PageData 与 StaticPath 的 props 约束。补齐英文类型注释及缺失依赖、浏览器专属代码和水合路径错误提示。
 - 允许带点的用户名与版本号，用明确的资源后缀和资源目录隔离缺失资源。更具体的 HTML 媒体范围优先。新增 Nginx 根路径混合站模板，保留 Apache 与 Fetch 适配器。

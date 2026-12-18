@@ -1,5 +1,11 @@
 # SidePages 更新记录
 
+## 1.0.1
+
+- npm 主页指向 [SidePages 官网](https://jayzoou.github.io/sidepages/)。英文 [README](README.md) 为包内唯一的根目录说明文件，[中文快速开始](docs/zh-CN/quick-start.md) 随包提供。
+- 中英文说明链接到对应语言的在线文档、示例、部署指南和性能实测。
+- 本次仅更新文档和包元数据。运行时代码、公开 API、类型声明和依赖保持不变。
+
 ## 1.0.0
 
 - 固定 React、Vue 和部署三个 ESM 子路径，保持 0.5 默认值与清单版本。支持原 SPA 增加静态页、纯静态站、构建时数据、动态路径和按页水合。

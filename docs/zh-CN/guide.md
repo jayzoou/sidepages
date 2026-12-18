@@ -1,10 +1,10 @@
 # 使用指南
 
-[English](../en/guide.md) · [中文首页](../../README.zh-CN.md)
+[English](../en/guide.md) · [中文首页](quick-start.md)
 
 ## 安装
 
-在已有 Vite 应用的根目录执行以下命令，再按[快速开始](../../README.zh-CN.md)添加 React 或 Vue 插件。
+在已有 Vite 应用的根目录执行以下命令，再按[快速开始](quick-start.md)添加 React 或 Vue 插件。
 
 ```sh
 npm install -D sidepages
@@ -239,4 +239,4 @@ mkdir local-pack
 npm pack --pack-destination local-pack
 ```
 
-在应用根目录执行 `npm install -D "/path/to/sidepages/local-pack/sidepages-1.0.0.tgz"`，再按[快速开始](../../README.zh-CN.md)接入。应用只需自己的框架和对应的官方 Vite 插件。
+在应用根目录执行 `npm install -D "/path/to/sidepages/local-pack/sidepages-1.0.1.tgz"`，再按[快速开始](quick-start.md)接入。应用只需自己的框架和对应的官方 Vite 插件。

@@ -2,7 +2,7 @@ import MarkdownIt from 'markdown-it'
 import { createHighlighter } from 'shiki'
 import { chapters, doc, href, repo, type Chapter } from '../site'
 import readmeEN from '../../../README.md?raw'
-import readmeZH from '../../../README.zh-CN.md?raw'
+import readmeZH from '../../../docs/zh-CN/quick-start.md?raw'
 import guideEN from '../../../docs/en/guide.md?raw'
 import guideZH from '../../../docs/zh-CN/guide.md?raw'
 import apiEN from '../../../docs/en/api.md?raw'
@@ -259,7 +259,7 @@ export async function documentation(zh: boolean): Promise<StaticPath<Article>[]>
     const raw = pages[slug]
       .replaceAll('](../../examples/', '](' + repo + '/blob/v1.0.0/examples/')
       .replaceAll('](../../README.md)', '](' + href(zh) + ')')
-      .replaceAll('](../../README.zh-CN.md)', '](' + href(zh) + ')')
+      .replaceAll('](quick-start.md)', '](' + doc(zh, 'getting-started') + ')')
       .replaceAll('](deployment.md)', '](' + doc(zh, 'deployment') + ')')
       .replaceAll('](api.md)', '](' + doc(zh, 'api') + ')')
     const toc: Article['toc'] = []

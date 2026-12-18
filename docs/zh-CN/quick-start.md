@@ -1,6 +1,6 @@
 # SidePages
 
-[English](./README.md) · 简体中文 · [官网](https://jayzoou.github.io/sidepages/zh/) · [文档](https://jayzoou.github.io/sidepages/zh/docs/) · [在线体验](https://jayzoou.github.io/sidepages/zh/playground/)
+[English](../../README.md) · 简体中文 · [官网](https://jayzoou.github.io/sidepages/zh/) · [文档](https://jayzoou.github.io/sidepages/zh/docs/) · [在线体验](https://jayzoou.github.io/sidepages/zh/playground/)
 
 **为已有的 Vite SPA 添加静态页面。**
 
@@ -89,8 +89,8 @@ npx vite preview
 | 让已创建的计算器页面恢复交互 | `pages({ hydrate: ['/calculator/'] })` |
 | 构建纯静态站点 | `pages({ mode: 'static' })` |
 
-**部署** 优先提供生成的静态文件，再根据 `dist/sidepages.json` 配置 SPA 回退。[部署指南](docs/zh-CN/deployment.md)
+**部署** 优先提供生成的静态文件，再根据 `dist/sidepages.json` 配置 SPA 回退。[部署指南](https://jayzoou.github.io/sidepages/zh/docs/deployment/)
 
-**示例** [React Router](https://github.com/jayzoou/sidepages/tree/HEAD/examples/react-hybrid) · [Vue Router](https://github.com/jayzoou/sidepages/tree/HEAD/examples/vue-hybrid) · [从零创建博客](docs/zh-CN/guide.md#blog)
+**[示例](https://jayzoou.github.io/sidepages/zh/examples/)** [React Router](https://github.com/jayzoou/sidepages/tree/HEAD/examples/react-hybrid) · [Vue Router](https://github.com/jayzoou/sidepages/tree/HEAD/examples/vue-hybrid) · [从零创建博客](https://jayzoou.github.io/sidepages/zh/docs/blog/)
 
-[使用指南](docs/zh-CN/guide.md) · [API](docs/zh-CN/api.md) · [迁移](docs/zh-CN/migration.md) · [性能记录](https://github.com/jayzoou/sidepages/tree/HEAD/docs) · [MIT](LICENSE)
+[使用指南](https://jayzoou.github.io/sidepages/zh/docs/getting-started/) · [API](https://jayzoou.github.io/sidepages/zh/docs/api/) · [迁移](https://jayzoou.github.io/sidepages/zh/docs/migration/) · [性能实测](https://jayzoou.github.io/sidepages/zh/benchmarks/) · [MIT](../../LICENSE)

@@ -1,6 +1,6 @@
 # 迁移到 SidePages 1.0
 
-[English](../en/migration.md) · [中文首页](../../README.zh-CN.md)
+[English](../en/migration.md) · [中文首页](quick-start.md)
 
 ## 从 0.5 升级
 
@@ -31,4 +31,4 @@
 
 SidePages 是独立包。保留 Vite 和已有 SPA，把需要预生成的页面提取为允许在 Node 中渲染的组件，放入 `src/static-pages/`。仅有静态站时使用 `pages({ mode: 'static' })`。数据改为同名 `.data.ts` 中的 load 或 getStaticPaths。使用 Vite 的 dev、build、preview 命令。原来的 CLI、客户端 API 和图片优化功能均不包含在内。所需图片处理由项目自行选择。跨 SPA 与静态页面时使用原生链接，并相应调整生产重写。
 
-参见 [1.0 API](api.md) 与 [README](../../README.zh-CN.md)。
+参见 [1.0 API](api.md) 与 [README](quick-start.md)。

@@ -1,6 +1,6 @@
 {
   "name": "sidepages",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Add static pages to an existing Vite SPA. Lightweight SSG for React and Vue with zero application JS by default and opt-in page hydration.",
   "type": "module",
   "license": "MIT",
@@ -26,7 +26,6 @@
     "CHANGELOG.md",
     "docs/api-1.0.zh-CN.md",
     "docs/migration-1.0.zh-CN.md",
-    "README.zh-CN.md",
     "docs/en/*.md",
     "docs/zh-CN/*.md",
     "examples/nginx/*.conf"
@@ -96,7 +95,7 @@
     "type": "git",
     "url": "git+https://github.com/jayzoou/sidepages.git"
   },
-  "homepage": "https://github.com/jayzoou/sidepages#readme",
+  "homepage": "https://jayzoou.github.io/sidepages/",
   "bugs": {
     "url": "https://github.com/jayzoou/sidepages/issues"
   },

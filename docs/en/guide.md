@@ -172,4 +172,4 @@ mkdir local-pack
 npm pack --pack-destination local-pack
 ```
 
-In your app, run `npm install -D "/path/to/sidepages/local-pack/sidepages-1.0.0.tgz"` and follow the [quick start](../../README.md). Only your own framework and its official Vite plugin are needed.
+In your app, run `npm install -D "/path/to/sidepages/local-pack/sidepages-1.0.1.tgz"` and follow the [quick start](../../README.md). Only your own framework and its official Vite plugin are needed.

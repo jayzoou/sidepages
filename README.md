@@ -1,6 +1,6 @@
 # SidePages
 
-English · [简体中文](./README.zh-CN.md) · [Website](https://jayzoou.github.io/sidepages/) · [Docs](https://jayzoou.github.io/sidepages/docs/) · [Playground](https://jayzoou.github.io/sidepages/playground/)
+English · [简体中文](./docs/zh-CN/quick-start.md) · [Website](https://jayzoou.github.io/sidepages/) · [Docs](https://jayzoou.github.io/sidepages/docs/) · [Playground](https://jayzoou.github.io/sidepages/playground/)
 
 **Add static pages to your existing Vite SPA.**
 
@@ -89,8 +89,8 @@ Open `/help/` and inspect `dist/help/index.html`. Use `<a href="/help/">` to lea
 | Hydrate an existing calculator page | `pages({ hydrate: ['/calculator/'] })` |
 | Build a static site without an SPA | `pages({ mode: 'static' })` |
 
-**Deploy** Serve generated files first and configure the SPA fallback from `dist/sidepages.json`. [Hosting guide](docs/en/deployment.md)
+**Deploy** Serve generated files first and configure the SPA fallback from `dist/sidepages.json`. [Hosting guide](https://jayzoou.github.io/sidepages/docs/deployment/)
 
-**Examples** [React Router](https://github.com/jayzoou/sidepages/tree/HEAD/examples/react-hybrid) · [Vue Router](https://github.com/jayzoou/sidepages/tree/HEAD/examples/vue-hybrid) · [Build a blog](docs/en/guide.md#blog)
+**[Examples](https://jayzoou.github.io/sidepages/examples/)** [React Router](https://github.com/jayzoou/sidepages/tree/HEAD/examples/react-hybrid) · [Vue Router](https://github.com/jayzoou/sidepages/tree/HEAD/examples/vue-hybrid) · [Build a blog](https://jayzoou.github.io/sidepages/docs/blog/)
 
-[Guide](docs/en/guide.md) · [API](docs/en/api.md) · [Migration](docs/en/migration.md) · [Benchmarks](https://github.com/jayzoou/sidepages/tree/HEAD/docs) · [MIT](LICENSE)
+[Guide](https://jayzoou.github.io/sidepages/docs/getting-started/) · [API](https://jayzoou.github.io/sidepages/docs/api/) · [Migration](https://jayzoou.github.io/sidepages/docs/migration/) · [Benchmarks](https://jayzoou.github.io/sidepages/benchmarks/) · [MIT](LICENSE)

@@ -28,12 +28,12 @@ try {
   assert.equal(pkg.author, 'jayzoou')
   const repo = 'https://github.com/jayzoou/sidepages'
   assert.equal(pkg.repository.url, 'git+' + repo + '.git')
-  assert.equal(pkg.homepage, repo + '#readme')
+  assert.equal(pkg.homepage, 'https://jayzoou.github.io/sidepages/')
   assert.equal(pkg.bugs.url, repo + '/issues')
   const allowed = [
     'package.json',
     'README.md',
-    'README.zh-CN.md',
+    'docs/zh-CN/quick-start.md',
     ...['en', 'zh-CN'].flatMap((locale) =>
       ['guide', 'api', 'migration', 'deployment'].map((file) => 'docs/' + locale + '/' + file + '.md'),
     ),
@@ -49,6 +49,10 @@ try {
         allowed.push('dist/' + file.slice(0, -3).replaceAll('\\', '/') + suffix)
   }
   assert.deepEqual(pack.files.map((f) => f.path).sort(), allowed.sort())
+  // npm can select any matching root README, even one omitted from the files list.
+  const isRootReadme = (path) => /^readme(?:\.[^/]*)?$/i.test(path)
+  assert.deepEqual((await readdir('.')).filter(isRootReadme), ['README.md'])
+  assert.deepEqual(pack.files.map((f) => f.path).filter(isRootReadme), ['README.md'])
   const tarball = await readFile(join(root, pack.filename))
   const digest = createHash('sha256').update(tarball).digest('hex')
   console.log(pack.filename, pack.files.length, 'files, sha256', digest)

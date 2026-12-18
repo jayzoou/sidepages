@@ -7,7 +7,6 @@ on:
       - 'website/**'
       - 'docs/**'
       - 'README.md'
-      - 'README.zh-CN.md'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
