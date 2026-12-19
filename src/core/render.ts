@@ -1,8 +1,8 @@
-import type { PageHead } from './data.js'
+import type { DocumentDefaults, PageHead } from './data.js'
 import { defaultTreeAdapter as dom, html as spec, parse, serialize, type DefaultTreeAdapterMap } from 'parse5'
-import type { Page } from './pages.js'
 
 export interface Adapter {
+  runtime: 'react' | 'vue'
   extensions: string[]
   client: string
   isolateModule?(id: string): string | undefined
@@ -17,45 +17,36 @@ export interface Adapter {
 }
 
 // A static document owns its head. Never copy the SPA template or its preload graph.
-export async function renderPage(adapter: Adapter, page: Page, load: () => Promise<{ default?: unknown }>) {
-  const signal = AbortSignal.timeout(30_000)
-  try {
-    return await Promise.race([
-      (async () => {
-        const mod = await load()
-        if (!mod.default) throw Error('Expected a default page component')
-        return adapter.render(mod.default, page.props, signal, page.payload !== undefined)
-      })(),
-      new Promise<never>((_, reject) =>
-        signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
-      ),
-    ])
-  } catch (error) {
-    const hint = /(?:window|document|localStorage|navigator) is not defined/.test(String(error))
-      ? ' Move browser-only code into useEffect or onMounted on a hydrated page.'
-      : ''
-    throw Error(
-      'SidePages failed to render ' + page.path + ' (' + page.source + '): ' + String(error) + hint,
-      {
-        cause: error,
-      },
-    )
-  }
-}
-
-function mergeHead(head: DefaultTreeAdapterMap['element'], data: PageHead) {
+function mergeHead(
+  head: DefaultTreeAdapterMap['element'],
+  data: PageHead,
+  defaults: DocumentDefaults,
+  warn?: (message: string) => void,
+) {
   const seen = new Set<string>()
+  let icon = false
   for (const node of [...head.childNodes]) {
     if (!('tagName' in node) || node.attrs.some((a) => a.name === 'itemprop')) continue
     const attr = (key: string) => node.attrs.find((a) => a.name === key)?.value.toLowerCase()
+    if (node.tagName === 'meta' && attr('name') === 'viewport') {
+      if (seen.has('viewport')) {
+        dom.detachNode(node)
+        warn?.('Duplicate viewport, keeping the first explicit value')
+      }
+      seen.add('viewport')
+      continue
+    }
+    if (node.tagName === 'link' && attr('rel')?.split(/\s+/).includes('icon')) icon = true
     const key =
       node.tagName === 'title'
         ? 'title'
-        : node.tagName === 'meta' && attr('name') === 'description'
-          ? 'description'
-          : node.tagName === 'link' && attr('rel') === 'canonical'
-            ? 'canonical'
-            : null
+        : node.tagName === 'meta' && attr('name') === 'robots'
+          ? 'robots'
+          : node.tagName === 'meta' && attr('name') === 'description'
+            ? 'description'
+            : node.tagName === 'link' && attr('rel') === 'canonical'
+              ? 'canonical'
+              : null
     if (!key) continue
     if (data[key] !== undefined || seen.has(key)) dom.detachNode(node)
     seen.add(key)
@@ -70,6 +61,10 @@ function mergeHead(head: DefaultTreeAdapterMap['element'], data: PageHead) {
     dom.appendChild(head, el)
     return el
   }
+  if (!seen.has('viewport'))
+    append('meta', { name: 'viewport', content: defaults.viewport ?? 'width=device-width, initial-scale=1' })
+  if (!icon && defaults.icon) append('link', { rel: 'icon', href: defaults.icon })
+  if (data.robots !== undefined) append('meta', { name: 'robots', content: data.robots })
   if (data.title !== undefined) dom.insertText(append('title', {}), data.title)
   if (data.description !== undefined) append('meta', { name: 'description', content: data.description })
   if (data.canonical !== undefined) append('link', { rel: 'canonical', href: data.canonical })
@@ -81,6 +76,8 @@ export function documentHtml(
   data: PageHead,
   options: {
     hydration?: { src: string; payload: string }
+    document?: DocumentDefaults
+    warn?: (message: string) => void
     devClient?: string
     onAsset?: (url: string) => void
     checkAsset?: (url: string) => void
@@ -92,7 +89,9 @@ export function documentHtml(
     for (const node of parent.childNodes) {
       if (!('tagName' in node)) continue
       if (node.tagName === 'body') body = node
-      if (node.tagName === 'head') mergeHead(node, data)
+      const lang = data.lang ?? options.document?.lang
+      if (node.tagName === 'html' && lang) node.attrs.push({ name: 'lang', value: lang })
+      if (node.tagName === 'head') mergeHead(node, data, options.document ?? {}, options.warn)
       const attrs = Object.fromEntries(node.attrs.map((a) => [a.name, a.value]))
       const rel = attrs.rel?.toLowerCase().split(/\s+/)
       if (options.checkAsset) {

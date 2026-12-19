@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import { strict as assert } from 'node:assert'
 function stats(values, divisor = 1) {
+  if (divisor === 1024 && values.includes(0)) return '缺样'
   const sorted = values.map((value) => value / divisor).sort((a, b) => a - b)
   const min = sorted[0],
     max = sorted.at(-1)
@@ -49,9 +50,25 @@ for (const file of process.argv.slice(2)) {
       '|' +
         [
           framework,
-          kind === 'dynamic' ? '动态' : '独立',
+          (kind.startsWith('shared-')
+            ? '共享'
+            : kind.startsWith('vue-file')
+              ? 'Vue 文件配置'
+              : kind.startsWith('mdx')
+                ? 'MDX'
+                : kind === 'dynamic'
+                  ? '动态'
+                  : '独立') + (kind.endsWith('-incremental') ? '（页面缓存）' : ''),
           count,
-          cache === 'cold' ? '冷' : '暖',
+          cache === 'lazy'
+            ? '改懒加载分支'
+            : cache === 'common'
+              ? '改公共模块'
+              : cache === 'edit'
+                ? '改一页'
+                : cache === 'cold'
+                  ? '冷'
+                  : '暖',
           group.length,
           stats(group.map((s) => s.ms)),
           stats(

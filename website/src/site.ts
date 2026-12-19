@@ -13,6 +13,7 @@ export const language = (zh: boolean) => (zh ? 'zh-CN' : 'en')
 export type Locale = { zh: boolean }
 export const chapters = [
   ['getting-started', 'Quick start', '快速开始'],
+  ['choosing', 'When to use SidePages', '如何选型'],
   ['react', 'React', 'React'],
   ['vue', 'Vue', 'Vue'],
   ['configuration', 'Configuration', '配置'],

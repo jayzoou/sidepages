@@ -9,7 +9,8 @@ import {
 } from 'vite'
 import { isAsset, requestPath, pageUrl, match, type Manifest, type Options } from './routes.js'
 import { expand, manifestFile, scan, type Discovery } from './pages.js'
-import { documentHtml, renderPage, type Adapter } from './render.js'
+import { renderPage } from './batch.js'
+import { documentHtml, type Adapter } from './render.js'
 
 function proxied(proxy: string[], url: string) {
   return proxy.some((key) => (key.startsWith('^') ? new RegExp(key).test(url) : url.startsWith(key)))
@@ -81,14 +82,15 @@ export function dev(
   server: ViteDevServer,
   options: Options,
   adapter: Adapter,
+  modules: Map<string, string>,
   scriptFor: (source: string) => string,
 ) {
   const { config } = server
-  const discover = () => scan(config, options, adapter.extensions)
+  const discover = () => scan(config, options, adapter.extensions, modules)
   const dir = normalizePath(resolve(config.root, options.dir ?? 'src/static-pages')) + '/'
   const load = (file: string) => server.ssrLoadModule('/' + file.slice(normalizePath(config.root).length + 1))
   const proxy = Object.keys(config.server.proxy ?? {})
-  let discovery: Discovery | undefined
+  let discovery: Promise<Discovery> | undefined
   // Share in-flight enumeration only among requests for the same candidate templates.
   const pending = new Map<string, Promise<Connect.NextHandleFunction>>()
   function invalidate() {
@@ -97,10 +99,22 @@ export function dev(
     dependencies.clear()
   }
   const dependencies = new Set<string>()
-  server.watcher.add(dir)
+  if (!options.entries) server.watcher.add(dir)
+  const ignored = [config.cacheDir, config.build.outDir, 'node_modules'].map(
+    (folder) => normalizePath(resolve(config.root, folder)) + '/',
+  )
   server.watcher.on('all', (event, file) => {
     const path = normalizePath(file)
-    if (!path.startsWith(dir) && !dependencies.has(path)) return
+    if (options.entries) {
+      // Vite handles content edits. Only membership changes need a new route table.
+      if (
+        (event !== 'add' && event !== 'unlink') ||
+        !path.startsWith(config.root + '/') ||
+        path.startsWith(config.root + '/.sidepages-') ||
+        ignored.some((prefix) => path.startsWith(prefix))
+      )
+        return
+    } else if (!path.startsWith(dir) && !dependencies.has(path)) return
     if (event === 'add' || event === 'unlink' || event === 'change') {
       invalidate()
       server.ws.send({ type: 'full-reload', path: '*' })
@@ -141,12 +155,21 @@ export function dev(
           invalidate()
           return dispatch(req, res, next)
         }
-        const markup = await renderPage(adapter, page, () => load(page.source))
-        const html = documentHtml(markup, styles(server, page.source), page.head, {
-          devClient: config.base + '@vite/client',
-          hydration:
-            page.payload === undefined ? undefined : { src: scriptFor(page.source), payload: page.payload },
-        })
+        const markup = await renderPage(adapter, page, () =>
+          page.id === page.source ? load(page.source) : server.ssrLoadModule(page.id),
+        )
+        const html = documentHtml(
+          markup,
+          styles(server, page.id === page.source ? page.source : '\0' + page.id),
+          page.head,
+          {
+            document: options.document,
+            warn: (message) => config.logger.warn('[sidepages] ' + page.path + ': ' + message),
+            devClient: config.base + '@vite/client',
+            hydration:
+              page.payload === undefined ? undefined : { src: scriptFor(page.id), payload: page.payload },
+          },
+        )
         res.writeHead(status, {
           'Content-Type': 'text/html; charset=utf-8',
           'Content-Length': Buffer.byteLength(html),
@@ -167,30 +190,40 @@ export function dev(
       return
     }
     if (!path || (isAsset(path) && !path.endsWith('/index.html'))) return next()
-    const snapshot = (discovery ??= discover())
-    const canonical = pageUrl(path)
-    const parts = canonical === '/' ? [] : canonical.slice(1, -1).split('/').map(decodeURIComponent)
-    const selected = snapshot.templates.filter(
-      (t) =>
-        !t.error &&
-        t.parts.length === parts.length &&
-        t.parts.every((p, i) => p.startsWith('[') || p === parts[i]),
-    )
-    // Key by template, never by arbitrary SPA paths. An unrelated CMS failure
-    // cannot block the Vite client, proxy or routes in another namespace.
-    const key = selected.map((t) => t.source).join('\0')
-    let current = pending.get(key)
-    if (!current) {
-      current = prepare(snapshot, selected)
-      pending.set(key, current)
-    }
-    current.then(
-      (route) => route(req, res, next),
-      (error) => {
-        if (pending.get(key) === current) pending.delete(key)
+    const lookup = (discovery ??= discover())
+    void lookup
+      .then((snapshot) => {
+        if (lookup !== discovery) return dispatch(req, res, next)
+        const canonical = pageUrl(path)
+        const parts = canonical === '/' ? [] : canonical.slice(1, -1).split('/').map(decodeURIComponent)
+        const selected = options.entries
+          ? snapshot.templates
+          : snapshot.templates.filter(
+              (t) =>
+                !t.error &&
+                t.parts.length === parts.length &&
+                t.parts.every((p, i) => p.startsWith('[') || p === parts[i]),
+            )
+        // Key by template, never by arbitrary SPA paths. An unrelated CMS failure
+        // cannot block the Vite client, proxy or routes in another namespace.
+        const key = options.entries ? 'explicit' : selected.map((t) => t.source).join('\0')
+        let current = pending.get(key)
+        if (!current) {
+          current = prepare(snapshot, selected)
+          pending.set(key, current)
+        }
+        current.then(
+          (route) => route(req, res, next),
+          (error) => {
+            if (pending.get(key) === current) pending.delete(key)
+            next(error)
+          },
+        )
+      })
+      .catch((error) => {
+        if (discovery === lookup) invalidate()
         next(error)
-      },
-    )
+      })
   }
   server.middlewares.use(dispatch)
 }

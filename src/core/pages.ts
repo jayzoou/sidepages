@@ -1,5 +1,7 @@
+import { inside } from './paths.js'
+import { entryFactory, explicitTemplates, type Modules } from './entries.js'
 import { serializeProps } from './hydration.js'
-import { loadData, parameters, type Template, type ImportData, type PageData } from './data.js'
+import { validateHead, loadData, parameters, type Template, type ImportData, type PageData } from './data.js'
 import { existsSync, readdirSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { normalizePath, type ResolvedConfig } from 'vite'
@@ -7,15 +9,23 @@ import { plan, segment, type Options } from './routes.js'
 
 export const manifestFile = 'sidepages.json'
 export interface Page extends Required<PageData> {
+  id: string
   source: string
   payload?: string
   output: string
   path: string
 }
-export function scan(config: ResolvedConfig, options: Options, extensions: string[]) {
+export async function scan(config: ResolvedConfig, options: Options, extensions: string[], modules: Modules) {
+  if (options.entries) {
+    const rows = await options.entries()
+    const templates = explicitTemplates(config.root, rows, modules)
+    return { templates, config, options, modules }
+  }
+  const create = entryFactory(config.root, modules)
+  if (options.mdx) extensions = [...extensions, '.mdx']
+  let skipped: string | undefined
   const dir = resolve(config.root, options.dir ?? 'src/static-pages')
-  if (!relative(config.root, dir) || relative(config.root, dir).startsWith('..'))
-    throw Error('Page directory must be inside the Vite root: ' + dir)
+  if (!inside(config.root, dir)) throw Error('Page directory must be inside the Vite root: ' + dir)
   const templates: Template[] = []
   function visit(folder: string, dirs: string[]) {
     for (const file of readdirSync(folder, { withFileTypes: true }).sort((a, b) =>
@@ -28,22 +38,69 @@ export function scan(config: ResolvedConfig, options: Options, extensions: strin
         continue
       }
       const ext = extensions.find((x) => file.name.endsWith(x))
-      if (!file.isFile() || !ext || /\.(?:test|spec|data)\.[^.]+$/.test(file.name)) continue
+      if (!file.isFile()) continue
+      if (!ext || /\.(?:test|spec|data)\.[^.]+$/.test(file.name)) {
+        skipped ??= normalizePath(relative(config.root, source))
+        continue
+      }
       const stem = segment(file.name.slice(0, -ext.length))
-      const parts = stem === 'index' ? dirs : [...dirs, stem]
+      const indexes = options.indexNames ?? (ext === '.mdx' ? ['index', 'Index'] : ['index'])
+      const parts = indexes.includes(stem) ? dirs : [...dirs, stem]
       if (parts.includes('index.html')) throw Error('Reserved index.html segment in ' + source)
 
       const keys = parameters(parts, source)
       const companion = source.slice(0, -ext.length) + '.data.ts'
       const data = existsSync(companion) ? companion : undefined
-      templates.push({ source, parts, keys, data, error: !dirs.length && stem === '404' })
+      const error = !dirs.length && stem === '404'
+      const template = { source, parts, keys, data, error }
+      if (!options.wrap && !options.resolvePage) {
+        templates.push(template)
+        continue
+      }
+      // A dynamic template compiles once. Its data file supplies per-URL head and props.
+      const path = error
+        ? '/404.html'
+        : '/' + parts.map((p) => (p.startsWith('[') ? p : encodeURIComponent(p)) + '/').join('')
+      const relativeSource = normalizePath(relative(config.root, source))
+      const result = options.resolvePage?.({ path, source: relativeSource })
+      if (result === false) continue
+      if (
+        result !== undefined &&
+        (!result ||
+          typeof result !== 'object' ||
+          Object.getPrototypeOf(result) !== Object.prototype ||
+          Object.keys(result).some((k) => k !== 'head' && k !== 'wrap'))
+      )
+        throw Error('Expected resolvePage to return { head, wrap }, false or undefined for ' + path)
+      const wrap = result?.wrap ?? options.wrap
+      const head = result?.head
+      if (head !== undefined) validateHead(head)
+      templates.push(
+        wrap !== undefined
+          ? { ...template, ...create({ path, source: relativeSource, wrap, head }) }
+          : { ...template, head },
+      )
     }
   }
   if (existsSync(dir)) visit(dir, [])
-  return { dir, templates, options, config }
+  if (!templates.length && (options.mode === 'static' || (options.dir && skipped))) {
+    const message =
+      'No static pages in ' +
+      dir +
+      '. ' +
+      (skipped ? 'Found ' + skipped + '. ' : '') +
+      'Expected ' +
+      extensions.join(' or ') +
+      '. Use index' +
+      extensions[0] +
+      ' for /, enable mdx for .mdx files, or configure entries for custom modules.'
+    if (options.mode === 'static' && config.command === 'build') throw Error(message)
+    config.logger.warnOnce('[sidepages] ' + message)
+  }
+  return { templates, options, config, modules }
 }
 
-export type Discovery = ReturnType<typeof scan>
+export type Discovery = Awaited<ReturnType<typeof scan>>
 
 // Reserve all concrete outputs before rendering any component.
 export async function expand(
@@ -96,7 +153,7 @@ export async function expand(
       else urls[path] = output
       const hydrate = !error && (options.hydrate === true || selected.has(path))
       const payload = hydrate ? serializeProps(props, path, source) : undefined
-      pages.push({ source, output, path, props, head, payload })
+      pages.push({ id: template.id ?? source, source, output, path, props, head, payload })
     }
   }
 

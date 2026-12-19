@@ -51,7 +51,7 @@ npx vite preview examples/static-blog
 
 React 扫描默认导出组件的 `.tsx` 和 `.jsx` 文件，Vue 按相同规则扫描 `.vue` 文件。`index.tsx` 对应目录首页，`about.tsx` 对应 `/about/`，根目录 `404.tsx` 生成 `404.html`。同一路径只能有一个来源。以下划线或点开头的文件和目录、测试文件以及数据文件不生成页面。建议把共享组件放在扫描目录外。
 
-1.0 支持默认 Vite 应用构建和绝对路径 base（例如 `/`、`/site/`）。暂不支持自定义多入口、库模式、监听构建、可选参数或通配路径、已有 Router 路由预渲染。没有图片编码器。静态页使用独立 HTML 文档，不继承 SPA 模板中的脚本。静态页需要少量交互时可以单独启用水合。
+1.x 支持默认 Vite 应用构建和绝对路径 base（例如 `/`、`/site/`）。暂不支持自定义多入口、库模式、监听构建、可选参数或通配路径、已有 Router 路由预渲染。没有图片编码器。静态页使用独立 HTML 文档，不继承 SPA 模板中的脚本。静态页需要少量交互时可以单独启用水合。
 
 ## 按页水合
 
@@ -239,4 +239,8 @@ mkdir local-pack
 npm pack --pack-destination local-pack
 ```
 
-在应用根目录执行 `npm install -D "/path/to/sidepages/local-pack/sidepages-1.0.1.tgz"`，再按[快速开始](quick-start.md)接入。应用只需自己的框架和对应的官方 Vite 插件。
+将 `<version>` 换成实际打包版本。在应用根目录执行 `npm install -D "/path/to/sidepages/local-pack/sidepages-<version>.tgz"`，再按[快速开始](quick-start.md)接入。应用只需自己的框架和对应的官方 Vite 插件。
+
+### 1.1.0 的 MDX 示例
+
+在仓库根目录运行 `npm run dev:mdx` 或 `npm run dev:vue-mdx`。已有项目可参考 [MDX 选项](api.md)选择编译器。

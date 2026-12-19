@@ -1,10 +1,13 @@
+import { checkCompiler, mdxTransform } from '../integrations/mdx.js'
+import { validateHead } from './data.js'
 import { phase } from './metrics.js'
 import { resolve } from 'node:path'
 import { normalizePath, type Plugin, type ResolvedConfig } from 'vite'
 import type { Adapter } from './render.js'
 import { checkBase, type Options } from './routes.js'
 import { clientModule } from './hydration.js'
-import { prepareBuild } from './build.js'
+import { existsSync } from 'node:fs'
+import { prepareBuild, type Overlap } from './build.js'
 import { manifestFile, scan } from './pages.js'
 import { dev, preview } from './server.js'
 
@@ -14,6 +17,43 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
     throw Error('Expected SidePages options object')
   if (options.dir !== undefined && (typeof options.dir !== 'string' || !options.dir.trim()))
     throw Error('SidePages dir must be a non-empty directory name')
+  if (options.entries !== undefined && (typeof options.entries !== 'function' || options.dir !== undefined))
+    throw Error('Use entries() or dir, not both')
+  if (options.mdx !== undefined && typeof options.mdx !== 'boolean' && options.mdx !== 'external')
+    throw Error("Expected mdx: true, false or 'external'")
+  if (
+    options.renderCache !== undefined &&
+    (typeof options.renderCache !== 'string' || !options.renderCache.trim())
+  )
+    throw Error('Expected a non-empty renderCache string')
+  if (options.mdxCache !== undefined && typeof options.mdxCache !== 'boolean')
+    throw Error('Expected mdxCache boolean')
+  if (
+    options.renderBatchSize !== undefined &&
+    options.renderBatchSize !== false &&
+    (!Number.isSafeInteger(options.renderBatchSize) || options.renderBatchSize <= 0)
+  )
+    throw Error('Expected renderBatchSize: false or positive integer')
+  const { indexNames, wrap, resolvePage } = options
+  if (options.entries && (indexNames !== undefined || wrap !== undefined || resolvePage !== undefined))
+    throw Error(
+      'Use indexNames, wrap and resolvePage with dir. Explicit entries supply their own path, wrap and head.',
+    )
+  if (
+    indexNames !== undefined &&
+    (!Array.isArray(indexNames) ||
+      !indexNames.length ||
+      indexNames.some((name) => typeof name !== 'string' || !name.trim() || /[.\\/?#\[\]]/.test(name)))
+  )
+    throw Error('Expected indexNames to contain plain file stems')
+  if (wrap !== undefined && (typeof wrap !== 'string' || !wrap.trim()))
+    throw Error('Expected a wrap module path')
+  if (resolvePage !== undefined && typeof resolvePage !== 'function')
+    throw Error('Expected resolvePage callback')
+  if (options.document !== undefined) validateHead(options.document, true)
+  if (options.onPagesResolved !== undefined && typeof options.onPagesResolved !== 'function')
+    throw Error('Expected onPagesResolved callback')
+  const modules = new Map<string, string>()
   let config: ResolvedConfig
   const clients = new Map<string, string>()
   const refs = new Map<string, string>()
@@ -22,11 +62,14 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
   let clientStart = 0
   let writeStart = 0
   let expected: string[] = []
-  async function prepare() {
+  let pending: ReturnType<typeof prepare> | undefined
+  let resume: (proceed: boolean) => void
+  async function prepare(overlap?: Overlap) {
     const start = performance.now()
-    const discovery = scan(config, options, adapter.extensions)
+    modules.clear()
+    const discovery = await scan(config, options, adapter.extensions, modules)
     phase('scan', start)
-    const output = await prepareBuild(config, discovery, adapter)
+    const output = await prepareBuild(config, discovery, adapter, overlap)
     buildMs = performance.now() - start
     return output
   }
@@ -37,13 +80,17 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
     clients.set(id, source)
     return id
   }
+  let previewOnly = false
+  let compileMdx: ReturnType<typeof mdxTransform> | undefined
   const pure = options.mode === 'static'
   return {
     name: 'sidepages',
     enforce: 'post',
     apply: (_, env) => !env.isSsrBuild,
-    applyToEnvironment: (env) => env.name === 'client',
+    applyToEnvironment: (env) =>
+      env.name === 'client' || (env.name === 'ssr' && env.config.command === 'serve'),
     config(user, env) {
+      previewOnly = !!env.isPreview
       if (user.base !== undefined) checkBase(user.base)
       if (
         env.command === 'build' &&
@@ -62,11 +109,15 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
       }
     },
     configResolved(resolved) {
+      if (options.mdx === true && !previewOnly) {
+        checkCompiler(resolved)
+        compileMdx = mdxTransform(adapter.runtime, resolved, 'client', options.mdxCache)
+      }
       config = resolved
     },
     configureServer(server) {
       const urls = new Map<string, string>()
-      dev(server, options, adapter, (source) => {
+      dev(server, options, adapter, modules, (source) => {
         if (!urls.has(source)) urls.set(source, config.base + '@id/' + register(source))
         return urls.get(source)!
       })
@@ -74,15 +125,60 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
     configurePreviewServer(server) {
       preview(server)
     },
-    transform(_code, id, context) {
-      if (
-        !context?.ssr &&
-        /\.data\.ts(?:\?|$)/.test(id) &&
-        normalizePath(id).startsWith(
-          normalizePath(resolve(config.root, options.dir ?? 'src/static-pages')) + '/',
+    transform: {
+      order: 'pre',
+      async handler(code, id, context) {
+        if (compileMdx && id.endsWith('.mdx')) return compileMdx.transform(code, id)
+        if (
+          !context?.ssr &&
+          /\.data\.ts(?:\?|$)/.test(id) &&
+          !options.entries &&
+          normalizePath(id).startsWith(
+            normalizePath(resolve(config.root, options.dir ?? 'src/static-pages')) + '/',
+          )
         )
-      )
-        this.error('Build-only data module imported into the client: ' + id)
+          this.error('Build-only data module imported into the client: ' + id)
+      },
+    },
+    async buildEnd(error) {
+      if (config.command !== 'build') return
+      await compileMdx?.finish(error)
+      // Overlap only cached static directory rebuilds. The first build has
+      // no previous output to clear. Keep custom discovery at its usual hook.
+      if (
+        !error &&
+        pure &&
+        !active &&
+        adapter.runtime === 'vue' &&
+        options.renderCache &&
+        !options.mdx &&
+        options.renderBatchSize !== false &&
+        config.configFile &&
+        !config.inlineConfig.plugins?.length &&
+        !options.entries &&
+        !options.resolvePage &&
+        config.build.write &&
+        config.build.emptyOutDir !== false &&
+        existsSync(resolve(config.root, config.build.outDir, manifestFile))
+      ) {
+        let sent!: () => void
+        const launched = new Promise<void>((resolve) => {
+          sent = resolve
+        })
+        const output = new Promise<boolean>((resolve) => {
+          resume = resolve
+        })
+        pending = prepare({ sent, output })
+        // Observe early failures here. generateBundle awaits the same task.
+        await Promise.race([launched, pending])
+      }
+    },
+    async closeBundle() {
+      if (pending) {
+        resume(false)
+        await pending.catch(() => {})
+        pending = undefined
+      }
     },
     async buildStart() {
       clientStart = performance.now()
@@ -92,7 +188,7 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
       isolated.clear()
       // Enumerate once before Vite seals its inputs. Only selected templates become entries.
       prepared = await prepare()
-      for (const { source, payload } of prepared.project.pages) {
+      for (const { id: source, payload } of prepared.project.pages) {
         if (payload === undefined || refs.has(source)) continue
         const name = 'sidepages-' + refs.size
         refs.set(source, this.emitFile({ type: 'chunk', id: register(source), name }))
@@ -102,13 +198,13 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
       order: 'pre',
       ...(!active || pure || !adapter.isolateModule ? { filter: { id: /^virtual:sidepages\// } } : {}),
       async handler(id, importer, options) {
-        if (clients.has(id) || id === placeholder) return '\0' + id
+        if (modules.has(id) || clients.has(id) || id === placeholder) return '\0' + id
         const isolate = adapter.isolateModule
         if (
           !isolate ||
           !importer ||
           config.command !== 'build' ||
-          !(isolated.has(importer) || clients.has(importer.slice(1)))
+          !(isolated.has(importer) || modules.has(importer.slice(1)) || clients.has(importer.slice(1)))
         )
           return
         const resolved = await this.resolve(id, importer, { ...options, skipSelf: true })
@@ -120,6 +216,7 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
       },
     },
     load(id) {
+      if (id.startsWith('\0') && modules.has(id.slice(1))) return modules.get(id.slice(1))
       const source = clients.get(id.startsWith('\0') ? id.slice(1) : id)
       if (source) return clientModule(adapter, source, config.command === 'serve')
       if (id === '\0' + placeholder) return 'export {}'
@@ -131,12 +228,18 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
     },
     async generateBundle(_, bundle) {
       phase('client', clientStart + (prepared ? buildMs : 0))
-      const { project, finish } = prepared ?? (await prepare())
+      if (pending) resume(true)
+      const { project, finish } = prepared ?? (await (pending ?? prepare()))
+      pending = undefined
       const start = performance.now()
       const output = finish(bundle, (source) => config.base + this.getFileName(refs.get(source)!))
       const { site, pages, publicFiles } = project
       if (pure && !pages.length)
-        this.error('No static pages in ' + resolve(config.root, options.dir ?? 'src/static-pages'))
+        this.error(
+          options.entries
+            ? 'No static pages returned by entries()'
+            : 'No static pages in ' + resolve(config.root, options.dir ?? 'src/static-pages'),
+        )
       if (pure) {
         for (const item of Object.values(bundle)) {
           if (item.type === 'chunk' && item.facadeModuleId === '\0' + placeholder) {
@@ -171,6 +274,8 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
         ...(site.spa ? [site.spa.fallback] : []),
         ...output.assets.map((a) => a.fileName),
       ]
+      if (options.onPagesResolved) await options.onPagesResolved(output.report)
+      prepared = undefined
       phase('assemble', start)
       writeStart = performance.now()
       config.logger.info(

@@ -1,8 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readdir } from 'node:fs/promises'
+import { channel } from 'node:diagnostics_channel'
+import { build } from 'vite'
+import { readFile, writeFile, unlink, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { fixture } from './fixture.mjs'
+import { fixture, isVue } from './fixture.mjs'
 import { dynamicFiles, individualFiles } from './scale-cases.mjs'
 
 test('G06: 1,000 concrete pages from one template, no missing pages or cross-page state', async (t) => {
@@ -57,3 +59,83 @@ test('G06: 1,000 individual components, same compilation count', async (t) => {
   }
   t.diagnostic(JSON.stringify({ pages, ms: Math.round(ms), builds: site.builds, js: 0 }))
 })
+
+if (isVue)
+  test('large file-config builds isolate the Vue compiler, forward failures and clean up', async (t) => {
+    const events = channel('sidepages:compiler')
+    const isolated = []
+    const receive = (message) => isolated.push(message.isolated)
+    events.subscribe(receive)
+    t.after(() => events.unsubscribe(receive))
+    const site = await fixture(t, {
+      'src/card.vue': '<template><h1>Card</h1></template><style>h1{color:red}</style>',
+      'vite.config.mjs': [
+        "import {existsSync,writeFileSync} from 'node:fs'",
+        "import vue from '@vitejs/plugin-vue'",
+        "import pages from 'sidepages/vue'",
+        "export default {plugins:[vue(),pages({mode:'static',renderCache:'v1',entries:()=>Array.from({length:2500},(_,i)=>({path:'/p'+i+'/',source:'src/card.vue',head:{title:'Card '+i}}))}),",
+        "{name:'pid',config(c,env){if(env.isSsrBuild){writeFileSync(c.root+'/pid',String(process.pid));if(existsSync(c.root+'/fail'))throw Error('expected compiler failure')}}}]}",
+      ].join('\n'),
+    })
+    const run = () => build({ root: site.root, logLevel: 'silent', cacheDir: site.cacheDir })
+    const flag = join(site.root, 'fail')
+    await writeFile(flag, 'fail')
+    await assert.rejects(run(), /expected compiler failure/)
+    assert.ok(!(await readdir(site.root)).some((name) => name.startsWith('.sidepages-')))
+    await unlink(flag)
+    await run()
+    assert.notEqual(await readFile(join(site.root, 'pid'), 'utf8'), String(process.pid))
+    const doc = await site.read('p2499/index.html')
+    assert.match(doc, /<title>Card 2499<\/title>/)
+    assert.match(doc, /stylesheet/)
+    assert.match(doc, /<h1>Card<\/h1>/)
+    assert.deepEqual(isolated, [true, true])
+  })
+
+if (isVue)
+  test('cached Vue directory rebuilds join the compiler on client failure and recover', async (t) => {
+    const site = await fixture(t, {
+      ...individualFiles(2500),
+      'vite.config.mjs': [
+        "import {existsSync} from 'node:fs'",
+        "import vue from '@vitejs/plugin-vue'",
+        "import pages from 'sidepages/vue'",
+        "export default {plugins:[vue(),pages({mode:'static',renderCache:'v1'}),",
+        "{name:'client-failure',apply:(_,env)=>!env.isSsrBuild,renderStart(){if(existsSync(import.meta.dirname+'/fail')) throw Error('client stopped')}}]}",
+      ].join('\n'),
+    })
+    const starts = []
+    const compiler = channel('sidepages:compiler')
+    const schedule = ({ overlap }) => starts.push(overlap)
+    compiler.subscribe(schedule)
+    t.after(() => compiler.unsubscribe(schedule))
+    const stats = []
+    const receive = ({ hits }) => stats.push(hits)
+    const events = channel('sidepages:render')
+    events.subscribe(receive)
+    t.after(() => events.unsubscribe(receive))
+    const run = () => build({ root: site.root, logLevel: 'silent', cacheDir: site.cacheDir })
+    await run()
+    await run()
+    const file = join(site.root, 'src/static-pages/item-0.vue')
+    const original = await readFile(file, 'utf8')
+    await writeFile(file, original.replace('Page 0', 'Changed'))
+    const flag = join(site.root, 'fail')
+    await writeFile(flag, 'fail')
+    await assert.rejects(run(), /client stopped/)
+    assert.ok(!(await readdir(site.root)).some((name) => name.startsWith('.sidepages-')))
+    assert.deepEqual(starts, [false, true, true])
+    assert.deepEqual(stats, [0, 2500])
+    await unlink(flag)
+    await run()
+    assert.match(await site.read('item-0/index.html'), /<title>Changed<\/title>/)
+    assert.deepEqual(stats, [0, 2500, 2499])
+    await writeFile(file, '<template><unclosed>')
+    await assert.rejects(run(), /item-0.vue|missing end tag/i)
+    assert.ok(!(await readdir(site.root)).some((name) => name.startsWith('.sidepages-')))
+    await writeFile(file, original)
+    await run()
+    assert.match(await site.read('item-0/index.html'), /<title>Page 0<\/title>/)
+    assert.deepEqual(stats, [0, 2500, 2499, 2499])
+    assert.equal(starts[4], true)
+  })

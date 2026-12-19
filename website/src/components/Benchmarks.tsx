@@ -1,7 +1,17 @@
-import { blogDelta, median, scripts, paint, sizes, packageSize, dependencyCount } from '../content/results'
-import { repo, npm, version, type Locale } from '../site'
+import {
+  blogDelta,
+  median,
+  maxTime,
+  rebuilds,
+  scripts,
+  paint,
+  sizes,
+  packageSize,
+  dependencyCount,
+} from '../content/results'
+import { repo, npm, version, tag, type Locale } from '../site'
 const frameworks = ['react', 'vue']
-const source = repo + '/blob/v1.0.0/docs/'
+const source = repo + '/blob/' + tag + '/docs/'
 const time = (ms: number) => (ms >= 1000 ? (ms / 1000).toFixed(2) + ' s' : ms.toFixed(1) + ' ms')
 export function Benchmarks({ zh }: Locale) {
   const labels = ['React', 'Vue']
@@ -63,7 +73,7 @@ export function Benchmarks({ zh }: Locale) {
         <h2>{copy('Cold build time', '冷构建耗时')}</h2>
         <p>
           {copy(
-            'One dynamic template, about 4 KiB of unique text per URL. Every run checks every HTML document and verifies zero executable JS files.',
+            'One dynamic template, about 4 KiB of text per URL. Every run checks every HTML document and verifies zero executable JS files.',
             '单个动态模板，每个 URL 约 4 KiB 正文。每次构建逐页检查 HTML 并验证可执行 JS 文件数为零。',
           )}
         </p>
@@ -83,7 +93,7 @@ export function Benchmarks({ zh }: Locale) {
                   return (
                     <div className="bar" key={fw} aria-label={labels[i]}>
                       <div>
-                        <i style={{ width: v / 135 + '%' }} />
+                        <i style={{ width: (v / maxTime) * 100 + '%' }} />
                       </div>
                       <strong>{time(v)}</strong>
                     </div>
@@ -95,20 +105,10 @@ export function Benchmarks({ zh }: Locale) {
         </div>
         <small>
           {copy(
-            'Same scale across all bars. Median of five runs, first full test matrix.',
-            '所有条形使用同一比例尺，展示完整首轮各五次测量的中位数。',
+            'All bars use the same scale and show the median of five cold builds.',
+            '所有条形使用同一比例尺，展示五轮冷构建的中位数。',
           )}
         </small>
-        <p>
-          {copy(
-            'The Vue 1,000-page run exceeded the 15% review threshold. Its median was ',
-            'Vue 千页构建首轮超过 15% 复测线。初测中位数为 ',
-          )}
-          {time(median('vue', 1000))}
-          {copy('. Five isolated reruns measured ', '。单独复测五次后为 ')}
-          {time(median('vue', 1000, 'dynamic', true))}
-          {copy('. Both sets are in the raw results.', '。原始结果保留了两组样本。')}
-        </p>
         <details>
           <summary>{copy('Compare one component per page', '对比每页一个独立组件')}</summary>
           <div className="table">
@@ -133,6 +133,43 @@ export function Benchmarks({ zh }: Locale) {
             </table>
           </div>
         </details>
+      </section>
+      <section>
+        <h2>{copy('Vue · rebuilding 10,000 pages', 'Vue · 万页增量构建')}</h2>
+        <p>
+          {copy(
+            'Each of five runs built 10,000 separate components with renderCache enabled, rebuilt without changes, then edited one page. Cache hits skip page rendering. Each build still writes all HTML files.',
+            '每轮使用 10,000 个独立组件和文件配置，开启 renderCache，依次执行首次构建、无改动重建和修改一页后重建。命中缓存可跳过该页渲染，每次仍写出全部 HTML。',
+          )}
+        </p>
+        <div className="table">
+          <table>
+            <thead>
+              <tr>
+                <th>{zh ? '构建' : 'Build'}</th>
+                <th>{zh ? '耗时' : 'Time'}</th>
+                <th>{zh ? '缓存命中页数' : 'Page hits'}</th>
+                <th>{zh ? '峰值 RSS' : 'Peak RSS'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rebuilds.map(({ cache, hits, ms, peakMiB }, i) => (
+                <tr key={cache}>
+                  <td>{(zh ? ['首次', '无改动', '改一页'] : ['Initial', 'No changes', 'One edit'])[i]}</td>
+                  <td>{time(ms)}</td>
+                  <td>{hits.toLocaleString('en-US')}</td>
+                  <td>{peakMiB.toLocaleString('en-US')} MiB</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <small>
+          {copy(
+            'Medians of five runs. RSS covers the sampled process tree.',
+            '每项取五轮中位数，RSS 为进程树采样峰值。',
+          )}
+        </small>
       </section>
       <section>
         <h2>{copy('First paint vs hand-written HTML', '首屏渲染与手写 HTML 对照')}</h2>
@@ -173,24 +210,24 @@ export function Benchmarks({ zh }: Locale) {
         <h2>{zh ? '复现方法' : 'Reproduce the results'}</h2>
         <p>
           {copy(
-            'SidePages 1.0.0 release fixtures on macOS arm64. Apple M5 Pro, 64 GiB RAM, Node 22.22.2, Vite 8.4.4, React 19.3.1 and Vue 3.5.48. These are local sample measurements. Results vary with hardware, content and workload.',
-            'SidePages 1.0.0 发布验收样例。macOS arm64，Apple M5 Pro，64 GiB 内存，Node 22.22.2、Vite 8.4.4、React 19.3.1 和 Vue 3.5.48。数据为本地样例实测，其他机器、内容和负载下结果会有差异。',
+            `SidePages ${version} release fixtures on macOS arm64. Apple M5 Pro, 64 GiB RAM, Node 22.22.2, Vite 8.4.4, React 19.3.1 and Vue 3.5.48. These are local sample measurements. Results vary with hardware, content and workload.`,
+            `SidePages ${version} 发布验收样例。macOS arm64，Apple M5 Pro，64 GiB 内存，Node 22.22.2、Vite 8.4.4、React 19.3.1 和 Vue 3.5.48。数据为本地样例实测，其他机器、内容和负载下结果会有差异。`,
           )}
         </p>
         <pre>
           <code>
             {
-              'npm ci\nnpm run bench -- 10,100,1000,10000 5\nnpm run bench -- 1000 5 vue dynamic\nnpm run test:browser\nnpm run test:paint'
+              'npm ci\nnpm run bench -- 10,100,1000,10000 5\nnpm run bench -- 10000 5 vue vue-file-incremental\nnpm run release:check'
             }
           </code>
         </pre>
         <p>
           {copy(
-            'Run from the v1.0.0 checkout with matching Chromium.',
-            '在 v1.0.0 仓库根目录运行，浏览器测试需匹配的 Chromium。',
+            `Run from the ${tag} checkout with matching Chromium.`,
+            `在 ${tag} 仓库根目录运行，浏览器测试需匹配的 Chromium。`,
           )}{' '}
-          <a href={source + 'benchmark-1.0-final.zh-CN.md'}>{zh ? '原始样本' : 'Raw samples'}</a> ·{' '}
-          <a href={source + 'validation-1.0-final.zh-CN.md'}>{zh ? '验收报告' : 'Test report (中文)'}</a>
+          <a href={source + 'benchmark-1.1-final.zh-CN.md'}>{zh ? '原始样本' : 'Raw samples'}</a> ·{' '}
+          <a href={source + 'validation-1.1-final.zh-CN.md'}>{zh ? '验收报告' : 'Test report (中文)'}</a>
         </p>
         <p>
           <a href={npm}>sidepages@{version}</a> · {packageSize} KiB {zh ? '压缩包' : 'tarball'} ·{' '}

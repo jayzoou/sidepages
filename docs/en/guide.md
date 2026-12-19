@@ -22,7 +22,7 @@ Put default-exported React components (.tsx or .jsx) or Vue single-file componen
 
 - In hybrid mode, keep your SPA's original index.html. An ordinary `<a href="/help/">` loads the new document. Client-side router links can intercept navigation. Include `import.meta.env.BASE_URL` for subdirectory deployments.
 - Use `pages({ staticScopes: ['/help/'] })` to return 404 for missing help pages. Otherwise a root SPA handles unknown HTML navigations. Use `pages({ spa: { scope: '/app/' } })` to confine the SPA and configure your router accordingly.
-- Use a standard Vite app build and absolute path base. Custom multi-entry builds, library mode, build watch, automatic prerendering of existing router routes and image processing are outside 1.0.
+- Use a standard Vite app build and absolute path base. Custom multi-entry builds, library mode, build watch, automatic prerendering of existing router routes and image processing are outside 1.x.
 
 ## Hydrate a calculator
 
@@ -172,4 +172,8 @@ mkdir local-pack
 npm pack --pack-destination local-pack
 ```
 
-In your app, run `npm install -D "/path/to/sidepages/local-pack/sidepages-1.0.1.tgz"` and follow the [quick start](../../README.md). Only your own framework and its official Vite plugin are needed.
+Replace `<version>` with the version printed by npm. In your app, run `npm install -D "/path/to/sidepages/local-pack/sidepages-<version>.tgz"` and follow the [quick start](../../README.md). Only your own framework and its official Vite plugin are needed.
+
+### MDX in 1.1.0
+
+Run `npm run dev:mdx` or `npm run dev:vue-mdx` in the checkout. For your own project, see the [MDX options](api.md) before choosing a compiler.

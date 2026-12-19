@@ -1,0 +1,276 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { fixture, ext, isVue, spa } from './fixture.mjs'
+import { writeFile, unlink } from 'node:fs/promises'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+
+const source = 'notes/Index' + ext
+const files = {
+  [source]: isVue ? '<template><h1>Shared</h1></template>' : 'export default ()=> <h1>Shared</h1>',
+  'wrap.js': isVue
+    ? "import {h} from 'vue'; export default ({Page,path})=>({render:()=>h('section',{'data-url':path},[h(Page)])})"
+    : "import {createElement as h} from 'react'; export default ({Page,path})=>()=>h('section',{'data-url':path},h(Page))",
+  'notes/Index.data.ts': 'throw Error("Do not load companions")',
+  'public/icon.svg': '<svg/>',
+}
+test('explicit routes share source, keep distinct wrappers, report client assets and preserve v1', async (t) => {
+  let calls = 0
+  let report
+  const path = '/a%20b/'
+  const site = await fixture(
+    t,
+    files,
+    {
+      mode: 'static',
+      document: { lang: 'en', icon: '/site/icon.svg', viewport: 'width=500' },
+      entries: async () => {
+        calls++
+        return [
+          { path: '/', source, wrap: 'wrap.js', head: { lang: 'zh-CN', robots: 'noindex', title: 'A & B' } },
+          { path, source, wrap: 'wrap.js' },
+          { path: '/%E7%94%B2/', source },
+        ]
+      },
+      hydrate: ['/', path],
+      onPagesResolved: (rows) => {
+        report = rows
+      },
+    },
+    '/site/',
+  )
+  await site.build()
+  assert.equal(calls, 1)
+  assert.deepEqual(site.builds, ['client', 'ssr'])
+  assert.deepEqual(JSON.parse(await site.read('sidepages.json')), {
+    version: 1,
+    base: '/site/',
+    pages: { '/': 'index.html', [path]: 'a b/index.html', '/%E7%94%B2/': '甲/index.html' },
+    spa: null,
+    staticScopes: [],
+    notFound: null,
+  })
+  assert.equal(report.length, 3)
+  assert.ok(report[0].entry && report[1].entry && report[0].entry !== report[1].entry)
+  assert.equal(report[2].entry, null)
+  assert.deepEqual(report[2].chunks, [])
+  for (const row of report) {
+    assert.equal(row.source, source)
+    assert.ok(!JSON.stringify(row).includes(site.root))
+    const html = await site.read(row.output)
+    assert.ok(html.includes('<h1>Shared</h1>'))
+    assert.ok(html.includes('href="/site/icon.svg"'))
+    assert.ok(html.includes('content="width=500"'))
+    if (row.entry) {
+      assert.ok(row.chunks.length)
+      assert.ok(html.includes('data-url="' + row.path + '"'))
+      assert.ok(html.includes('src="/site/' + row.entry + '"'))
+      for (const file of [...row.chunks, ...row.imports]) assert.ok(await site.read(file))
+    } else assert.doesNotMatch(html, /script|modulepreload|data-url/)
+  }
+  const home = await site.read('index.html')
+  assert.match(home, /<html lang="zh-CN">/)
+  assert.match(home, /<title>A &amp; B<\/title>/)
+  assert.match(home, /name="robots" content="noindex"/)
+  assert.match(await site.read('a b/index.html'), /<html lang="en">/)
+  const dev = await site.server(true)
+  try {
+    for (const url of ['/', path]) {
+      const response = await fetch(dev.origin + '/site' + url)
+      const html = await response.text()
+      assert.equal(response.status, 200, html.slice(0, 450))
+      assert.ok(html.includes('data-url="' + url + '"'), html)
+    }
+  } finally {
+    await dev.close()
+  }
+})
+
+test('explicit entry validation rejects noncanonical URLs, conflicts, invalid options and private modules', async (t) => {
+  for (const [entries, pattern] of [
+    [() => ({}), /array/],
+    [() => [], /No static pages/],
+    [() => [{ source, path: '/bad' }], /canonical/],
+    [() => [{ source, path: '/api/private/' }], /Reserved URL/],
+    [() => [{ source, path: '/%5Bslug%5D/' }], /concrete/],
+    [() => [{ source, path: '/ok/', wrap: '../outside.js' }], /inside Vite root/],
+    [() => [{ source: 'notes/Index.data.ts', path: '/' }], /Invalid entry module/],
+    [
+      () => [
+        { source, path: '/Doc/' },
+        { source: 'wrap.js', path: '/doc/' },
+      ],
+      /Output conflict.*Index.*wrap/,
+    ],
+    [() => [{ source, path: '/', head: { robots: 1 } }], /Invalid head.robots/],
+  ]) {
+    const site = await fixture(t, files, { mode: 'static', entries })
+    await assert.rejects(site.build(), pattern)
+  }
+  const both = await fixture(t, files, { mode: 'static', dir: 'notes', entries: () => [] })
+  await assert.rejects(async () => both.build(), /entries.*dir/)
+})
+
+test('custom file types are diagnosed without breaking empty hybrid mode', async (t) => {
+  const files = { 'pages/Index.mdx': '# Hello' }
+  const site = await fixture(t, files, { dir: 'pages', mode: 'static' })
+  await assert.rejects(site.build(), /Index.mdx.*index.*entries/)
+  const hybrid = await fixture(t, { ...spa, ...files }, { dir: 'pages' })
+  await hybrid.build()
+  assert.deepEqual(JSON.parse(await hybrid.read('sidepages.json')).pages, {})
+})
+
+test('dev refreshes entry discovery when sources appear and disappear', async (t) => {
+  let extra = false
+  const site = await fixture(t, files, {
+    mode: 'static',
+    entries: () => [
+      { source, path: '/' },
+      ...(extra ? [{ path: '/more/', source: 'notes/More' + ext }] : []),
+    ],
+  })
+  const dev = await site.server(true)
+  try {
+    const url = dev.origin + '/more/'
+    async function waitFor(status) {
+      for (let i = 0; i < 60; i++) {
+        const r = await fetch(url)
+        await r.text()
+        if (r.status === status) return
+        await delay(50)
+      }
+      assert.fail('Expected ' + status)
+    }
+    await waitFor(404)
+    const file = join(site.root, 'notes/More' + ext)
+    extra = true
+    await writeFile(file, files[source])
+    await waitFor(200)
+    extra = false
+    await unlink(file)
+    await waitFor(404)
+  } finally {
+    await dev.close()
+  }
+})
+
+for (const hydrate of [false, true])
+  for (const custom of [false, true]) {
+    test('single viewport in dev and build, hydrate=' + hydrate + ' custom=' + custom, async (t) => {
+      const tag = custom ? '<meta name="viewport" content="width=device-width, viewport-fit=cover" />' : ''
+      const page = isVue
+        ? '<template><Teleport to="head">' + tag + '</Teleport><h1>Hi</h1></template>'
+        : 'export default ()=> <>' + tag + '<h1>Hi</h1></>'
+      const site = await fixture(t, { ['src/static-pages/index' + ext]: page }, { mode: 'static', hydrate })
+      await site.build()
+      const server = await site.server(true)
+      try {
+        for (const html of [await site.read('index.html'), await (await fetch(server.origin)).text()]) {
+          assert.equal(html.match(/name="viewport"/g)?.length, 1, html.slice(0, 400))
+          assert.ok(html.includes(custom ? 'viewport-fit=cover' : 'initial-scale=1'))
+        }
+      } finally {
+        await server.close()
+      }
+    })
+  }
+
+test('explicit pages ship styles without JS and preserve multi-value head links', async (t) => {
+  const head =
+    '<link rel="icon" href="/icon.svg" sizes="16x16"/><link rel="icon" href="/icon.svg" sizes="32x32"/><link rel="alternate" href="/en/"/><meta name="viewport" content="width=600"/><meta name="viewport" content="width=700"/>'
+  const component = isVue
+    ? '<template><Teleport to="head">' +
+      head +
+      '</Teleport><p>Page</p></template><style>p{color:blue}</style>'
+    : "import './style.css';export default ()=><>" + head + '<p>Page</p></>'
+  let report
+  const site = await fixture(
+    t,
+    {
+      ...files,
+      [source]: component,
+      'notes/style.css': 'p{color:blue}',
+    },
+    {
+      mode: 'static',
+      document: { icon: '/unused.svg' },
+      entries: () => [
+        { source, path: '/' },
+        { source, path: '/en/' },
+      ],
+      onPagesResolved(rows) {
+        report = rows
+      },
+    },
+  )
+  await site.build()
+  assert.equal(report.length, 2)
+  for (const row of report) {
+    assert.equal(row.entry, null)
+    assert.deepEqual(row.chunks, [])
+    assert.deepEqual(row.imports, [])
+    assert.equal(row.css.length, 1)
+    const html = await site.read(row.output)
+    assert.ok(html.includes('href="/' + row.css[0] + '"'))
+    assert.equal(html.match(/rel="icon"/g)?.length, 2)
+    assert.match(html, /rel="alternate"/)
+    assert.match(html, /width=600/)
+    assert.doesNotMatch(html, /script|modulepreload|width=700|unused.svg/)
+  }
+})
+
+test('explicit mode leaves unrelated SPA .data.ts modules alone', async (t) => {
+  const site = await fixture(
+    t,
+    {
+      ...files,
+      ...spa,
+      'main.tsx': "import value from './my.data.ts'; document.title=value",
+      'my.data.ts': "export default 'SPA'",
+    },
+    { entries: () => [{ source, path: '/help/' }] },
+  )
+  await site.build()
+  assert.match(await site.read('index.html'), /<script/)
+  assert.doesNotMatch(await site.read('help/index.html'), /<script/)
+})
+
+test('shared state and dynamic CSS stay local to each page and concurrent build', async (t) => {
+  const make = (label) =>
+    fixture(
+      t,
+      {
+        'shared.js':
+          "let calls=0; export async function read(){const {next}=await import('./late.js');return [++calls,next()].join('/')}",
+        'late.js': "import './late.css'; let calls=0; export const next=()=>++calls",
+        'late.css': '.late{color:teal}',
+        [source]: isVue
+          ? '<script setup>import {read} from "../shared.js"; const value=await read()</script><template><p>' +
+            label +
+            ' {{ value }}</p></template>'
+          : 'import {read} from "../shared.js";export default async function Page(){return <p>{' +
+            JSON.stringify(label + ' ') +
+            '+await read()}</p>}',
+      },
+      {
+        mode: 'static',
+        entries: () => [
+          { path: '/one/', source },
+          { path: '/two/', source },
+        ],
+      },
+    )
+  await Promise.all(
+    ['first', 'second'].map(async (label) => {
+      const site = await make(label)
+      await site.build()
+      for (const path of ['one', 'two']) {
+        const html = await site.read(path + '/index.html')
+        assert.ok(html.includes('<p>' + label + ' 1/1</p>'), html)
+        const css = html.match(/href="\/([^"]+\.css)"/)
+        assert.ok(css, html)
+        assert.match(await site.read(css[1]), /\.late\b/)
+      }
+    }),
+  )
+})

@@ -52,3 +52,39 @@ export function individualFiles(pages) {
   }
   return files
 }
+
+export function mdxFiles(pages) {
+  const files = {}
+  for (let i = 0; i < pages; i++) {
+    files['src/static-pages/item-' + i + '.mdx'] =
+      '# Note ' + i + '\n\n**item-' + i + '-' + 'y'.repeat(4096) + '**'
+  }
+  return files
+}
+
+export function sharedFiles(count) {
+  const files = {
+    'src/label.js': "export const label='original'",
+    'src/shared.js':
+      "export async function value(i){return 'before-'+(i%10===0?(await import('./label.js')).label:'stable')}",
+  }
+  for (let i = 0; i < count; i++) {
+    const body = 'item-' + i + '-' + 'y'.repeat(4096)
+    files['src/static-pages/item-' + i + ext] = isVue
+      ? '<script setup>import {value} from "../shared.js";const label=await value(' +
+        i +
+        ')</script><template><Teleport to="head"><title>Page ' +
+        i +
+        '</title></Teleport><article><b>{{label}}</b>' +
+        body +
+        '</article></template>'
+      : "import {value} from '../shared.js';export default async function Page(){return <article><title>Page " +
+        i +
+        '</title><b>{await value(' +
+        i +
+        ')}</b>' +
+        body +
+        '</article>}'
+  }
+  return files
+}

@@ -8,7 +8,8 @@ import { join } from 'node:path'
 import { fixture, framework } from './fixture.mjs'
 import { deploymentCases, replay } from './replay.mjs'
 
-const nginx = process.env.NGINX ?? 'nginx'
+// Nginx itself interprets NGINX as a list of inherited socket descriptors.
+const { NGINX: nginx = 'nginx', ...env } = process.env
 for (const spec of deploymentCases().filter((s) => s.name === 'A' || s.name === 'B')) {
   test('Nginx ' + framework + ' ' + spec.name, async (t) => {
     const site = await fixture(t, spec.files, spec.options)
@@ -37,8 +38,8 @@ http {
 }`,
     )
     const args = ['-p', site.root + '/', '-c', join(site.root, 'nginx.conf')]
-    execFileSync(nginx, ['-t', ...args])
-    const proc = spawn(nginx, args, { stdio: 'inherit' })
+    execFileSync(nginx, ['-t', ...args], { env })
+    const proc = spawn(nginx, args, { stdio: 'inherit', env })
     const done = once(proc, 'exit')
     try {
       for (let i = 0; i < 100; i++) {

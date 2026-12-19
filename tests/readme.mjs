@@ -14,7 +14,13 @@ export async function quickstart(app, framework) {
     assert.doesNotMatch(readme, /\.tgz\b/, locale)
     assert.match(guide, /^npm install -D sidepages$/m, locale)
     const site = 'https://jayzoou.github.io/sidepages/' + (zh ? 'zh/' : '')
-    assert.ok(readme.includes(zh ? '[English](../../README.md)' : '[简体中文](./docs/zh-CN/quick-start.md)'))
+    assert.ok(
+      readme.includes(
+        zh
+          ? '[English](https://github.com/jayzoou/sidepages/blob/main/README.md)'
+          : '[简体中文](https://github.com/jayzoou/sidepages/blob/main/docs/zh-CN/quick-start.md)',
+      ),
+    )
     assert.ok(
       readme.includes(zh ? '为已有的 Vite SPA 添加静态页面' : 'Add static pages to your existing Vite SPA'),
     )
@@ -32,6 +38,11 @@ export async function quickstart(app, framework) {
     ]) {
       assert.ok(readme.includes('](' + site + path + ')'), locale + ' ' + path)
     }
+    assert.doesNotMatch(readme, /tree\/(HEAD|v1\.0\.1)\//)
+    assert.match(readme, /MDX.*SidePages 1\.1/)
+    assert.doesNotMatch(guide, /sidepages-1\.0\.1\.tgz/)
+    assert.match(readme, /^npx vite$/m)
+    assert.ok(readme.includes('dist/help/index.html') && readme.includes('dist/sidepages.json'))
     const sections = [framework]
     if (framework === 'react') sections.push('blog')
     for (const name of sections) {
@@ -74,7 +85,7 @@ export async function quickstart(app, framework) {
         `
       import {build,preview} from 'vite'
       import assert from 'node:assert/strict'
-      import {readdir} from 'node:fs/promises'
+      import {readFile,readdir} from 'node:fs/promises'
       await build({logLevel:'silent'})
       const server=await preview({preview:{host:'127.0.0.1',port:0}})
       try{
@@ -98,6 +109,8 @@ export async function quickstart(app, framework) {
           await check('blog/missing/',404,'')
           assert.ok(!(await readdir('dist',{recursive:true})).some(f=>/\\.[mc]?js$/.test(f)))
         }else{
+          const map=JSON.parse(await readFile('dist/sidepages.json','utf8'))
+          assert.equal(map.pages['/help/'],'help/index.html')
           await check('dashboard',200,'Original SPA')
           await check('help/',200,'${zh ? '帮助中心' : 'Help Center'}')
           await check('help/missing/',200,'Original SPA')

@@ -41,7 +41,7 @@ export async function publishedManifest() {
       const manifest = JSON.parse(await get('sidepages.json'))
       assert.equal(manifest.base, new URL(production).pathname)
       assert.equal(manifest.spa.fallback, 'demo/app/index.html')
-      assert.equal(Object.keys(manifest.pages).length, 44)
+      assert.equal(Object.keys(manifest.pages).length, 46)
       const sitemap = await get('sitemap.xml')
       for (const path of Object.keys(manifest.pages)) {
         assert.ok(sitemap.includes('<loc>' + production + path.slice(1) + '</loc>'), path)

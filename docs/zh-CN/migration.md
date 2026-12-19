@@ -1,4 +1,4 @@
-# 迁移到 SidePages 1.0
+# 迁移到 SidePages 1.1
 
 [English](../en/migration.md) · [中文首页](quick-start.md)
 
@@ -31,4 +31,14 @@
 
 SidePages 是独立包。保留 Vite 和已有 SPA，把需要预生成的页面提取为允许在 Node 中渲染的组件，放入 `src/static-pages/`。仅有静态站时使用 `pages({ mode: 'static' })`。数据改为同名 `.data.ts` 中的 load 或 getStaticPaths。使用 Vite 的 dev、build、preview 命令。原来的 CLI、客户端 API 和图片优化功能均不包含在内。所需图片处理由项目自行选择。跨 SPA 与静态页面时使用原生链接，并相应调整生产重写。
 
-参见 [1.0 API](api.md) 与 [README](quick-start.md)。
+参见 [公共 API](api.md) 与 [README](quick-start.md)。
+
+## 从旧版 Vite 项目升级
+
+保留原锁和构建产物。先运行 `npm ls vite react react-dom vue @vitejs/plugin-react @vitejs/plugin-vue` 检查实际版本。一起调整 Vite、适配器和 CSS 插件的 peer 范围。然后运行 `npm install --package-lock-only`，审阅锁文件，再用 `npm ci` 和生产预览验证。出现 `ERESOLVE` 时定位冲突的插件，避免强制安装。暂不能升级工具链时保留原构建命令。
+
+## 从 1.0.1 升级到 1.1.0
+
+开启新功能前，先禁用 JS 检查原静态正文，对照路由、历史跳转与页面元数据。
+
+保留原配置和 v1 清单。仅对确定性页面启用 `renderCache`。已有 MDX 编译器的站点可以配置 `pages({ dir: 'pages', mdx: 'external' })`，通过 `wrap` 和 `resolvePage` 复用布局与路由。无法按目录推导 URL 时使用[显式入口](api.md)。保留原 URL 表、路由、静态跳转和元数据测试。回退时同时恢复旧锁、旧配置和对应产物。

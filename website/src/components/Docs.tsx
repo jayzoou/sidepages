@@ -6,9 +6,9 @@ export type Article = { zh: boolean; slug: Chapter; html: string; toc: { id: str
 
 export default function Docs({ zh, slug, html, toc }: Article) {
   const groups = [
-    [zh ? '入门' : 'Get started', 0, 3],
-    [zh ? '核心概念' : 'Core concepts', 3, 8],
-    [zh ? '参考' : 'Reference', 8, chapters.length],
+    [zh ? '入门' : 'Get started', 0, 4],
+    [zh ? '核心概念' : 'Core concepts', 4, 9],
+    [zh ? '参考' : 'Reference', 9, chapters.length],
   ] as const
   const title = chapterTitle(zh, slug)
   const index = chapters.findIndex((c) => c[0] === slug)

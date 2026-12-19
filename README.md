@@ -1,6 +1,6 @@
 # SidePages
 
-English · [简体中文](./docs/zh-CN/quick-start.md) · [Website](https://jayzoou.github.io/sidepages/) · [Docs](https://jayzoou.github.io/sidepages/docs/) · [Playground](https://jayzoou.github.io/sidepages/playground/)
+English · [简体中文](https://github.com/jayzoou/sidepages/blob/main/docs/zh-CN/quick-start.md) · [Website](https://jayzoou.github.io/sidepages/) · [Docs](https://jayzoou.github.io/sidepages/docs/) · [Playground](https://jayzoou.github.io/sidepages/playground/)
 
 **Add static pages to your existing Vite SPA.**
 
@@ -74,12 +74,23 @@ export default defineConfig({
 
 ### Try it
 
+Run `npm run dev`, open `/help/`, edit the heading and refresh. Stop the server, then run `npm run build` and `npm run preview`. Without npm scripts, run these commands.
+
 ```sh
+npx vite
 npx vite build
 npx vite preview
 ```
 
-Open `/help/` and inspect `dist/help/index.html`. Use `<a href="/help/">` to leave the SPA. SidePages builds separate pages, so your existing router routes stay client-rendered.
+Open `/help/` and inspect `dist/help/index.html`. Use `<a href="/help/">` to leave the SPA. Existing SPA routes stay client-rendered.
+
+In preview, disable JavaScript and reload Help. Confirm the heading is visible and `dist/sidepages.json` lists `/help/` under `pages`. Re-enable scripts and reload an existing SPA deep link. A 200 alone can be the SPA fallback.
+
+SidePages builds this docs site. Browser tests measured 0 application script requests and 0 B of app JS on Help. SidePages 1.1.0 packs to about 48 KiB with one production dependency.
+
+### MDX (requires SidePages 1.1)
+
+Install `@mdx-js/rollup@^3.1.0` as a dev dependency, use `pages({ dir: 'pages', mdx: true })` and write `pages/help.mdx` for `/help/`. With an existing MDX plugin, use `mdx: 'external'`. Other projects need no compiler.
 
 ## Common options
 
@@ -91,6 +102,6 @@ Open `/help/` and inspect `dist/help/index.html`. Use `<a href="/help/">` to lea
 
 **Deploy** Serve generated files first and configure the SPA fallback from `dist/sidepages.json`. [Hosting guide](https://jayzoou.github.io/sidepages/docs/deployment/)
 
-**[Examples](https://jayzoou.github.io/sidepages/examples/)** [React Router](https://github.com/jayzoou/sidepages/tree/HEAD/examples/react-hybrid) · [Vue Router](https://github.com/jayzoou/sidepages/tree/HEAD/examples/vue-hybrid) · [Build a blog](https://jayzoou.github.io/sidepages/docs/blog/)
+**[React Router and Vue Router examples](https://jayzoou.github.io/sidepages/examples/)** · [Build a blog](https://jayzoou.github.io/sidepages/docs/blog/)
 
 [Guide](https://jayzoou.github.io/sidepages/docs/getting-started/) · [API](https://jayzoou.github.io/sidepages/docs/api/) · [Migration](https://jayzoou.github.io/sidepages/docs/migration/) · [Benchmarks](https://jayzoou.github.io/sidepages/benchmarks/) · [MIT](LICENSE)

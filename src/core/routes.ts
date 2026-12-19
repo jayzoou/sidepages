@@ -1,9 +1,33 @@
+import type { PageEntry, ResolvedPage } from './entries.js'
+import type { DocumentDefaults } from './data.js'
+
 /** Register a single SidePages adapter after the Vite framework plugin. */
 export interface Options {
   /** Keep the SPA in hybrid mode, or build a standalone static site. @default 'hybrid' */
   mode?: 'hybrid' | 'static'
   /** Page directory relative to the Vite root. @default 'src/static-pages' */
   dir?: string
+  /** Scan MDX alongside framework files. Use true with the optional @mdx-js/rollup peer or 'external' with your existing compiler. @default false */
+  mdx?: boolean | 'external'
+  /** Persist built-in MDX transforms in Vite cacheDir during builds. @default true */
+  mdxCache?: boolean
+  /** Opt in to deterministic page caching. Change this key when external inputs change. */
+  renderCache?: string
+  /** Pages per isolated worker on large builds. False keeps rendering on the main thread. */
+  renderBatchSize?: number | false
+  /** Directory index stems. Defaults to index and, for MDX, also Index. */
+  indexNames?: readonly string[]
+  /** Default wrapper factory module, relative to Vite root. Directory mode only. */
+  wrap?: string
+  /** Resolve a scanned template once. Return false to skip it. Dynamic paths retain [param] segments. */
+  resolvePage?: (
+    page: Readonly<Pick<PageEntry, 'path' | 'source'>>,
+  ) => Pick<PageEntry, 'head' | 'wrap'> | false | undefined
+  /** Explicit sources instead of scanning dir. */
+  entries?: () => readonly PageEntry[] | Promise<readonly PageEntry[]>
+  document?: DocumentDefaults
+  /** Build-only snapshot. Asset paths are relative to outDir. */
+  onPagesResolved?: (pages: readonly ResolvedPage[]) => void | Promise<void>
   /** Limit HTML fallback to this path prefix. Configure the router separately. */
   spa?: { scope: string }
   /** Return 404 for unknown pages under these prefixes. Hybrid mode only. */
@@ -22,13 +46,15 @@ export interface Manifest {
   notFound: string | null
 }
 
+/** @internal */
 export function segment(s: string) {
   if (!s || s === '.' || s === '..' || /[%/\\?#\x00-\x1f]/.test(s))
     throw Error('Invalid path segment: ' + JSON.stringify(s))
   return s.normalize('NFC')
 }
 
-function normalized(path: string) {
+/** @internal */
+export function normalized(path: string) {
   if (!path.startsWith('/') || path.startsWith('//')) throw Error('Invalid path: ' + path)
   if (path === '/') return '/'
   const parts = path.slice(1).split('/')
@@ -42,6 +68,7 @@ function normalized(path: string) {
 
 const reserved = /^\/(?:api(?:\/|$)|%40|node_modules(?:\/|$)|__vite)/
 
+/** @internal */
 export function checkBase(base: string) {
   if (typeof base !== 'string' || !base.startsWith('/') || base.startsWith('//'))
     throw Error('SidePages requires an absolute path base')
@@ -64,6 +91,7 @@ function scope(path: string) {
   return value.endsWith('/') ? value : value + '/'
 }
 
+/** @internal */
 export function plan(
   options: Options,
   base: string,
@@ -75,7 +103,25 @@ export function plan(
     throw Error('Expected SidePages options object')
   const { mode = 'hybrid', spa, staticScopes = [] } = options
   for (const key of Object.keys(options))
-    if (!['mode', 'dir', 'spa', 'staticScopes', 'hydrate'].includes(key))
+    if (
+      ![
+        'mode',
+        'dir',
+        'spa',
+        'staticScopes',
+        'hydrate',
+        'mdx',
+        'mdxCache',
+        'renderCache',
+        'renderBatchSize',
+        'indexNames',
+        'wrap',
+        'resolvePage',
+        'entries',
+        'document',
+        'onPagesResolved',
+      ].includes(key)
+    )
       throw Error('Unsupported option: ' + key)
   const { hydrate = false } = options
   if (Array.isArray(hydrate)) {
@@ -134,12 +180,14 @@ export function plan(
   }
 }
 
+/** @internal */
 export type Result =
   | { kind: 'pass' | 'invalid' | 'missing' }
   | { kind: 'static' | 'spa'; file: string }
   | { kind: 'redirect'; location: string }
 
 // Shared with the Apache generator. A specific quality overrides broader wildcards.
+/** @internal */
 export const htmlRanges = ['text/html', 'text/[*]', '[*]/[*]'].map((type) => {
   const start = '(?:^|,)[ \\t]*' + type + '(?=[ \\t]*(?:;|,|$))'
   return {
@@ -148,6 +196,7 @@ export const htmlRanges = ['text/html', 'text/[*]', '[*]/[*]'].map((type) => {
   }
 })
 
+/** @internal */
 export function acceptsHtml(accept: string) {
   if (!accept.trim()) return true
   for (const { range, refused } of htmlRanges) if (range.test(accept)) return !refused.test(accept)
@@ -155,12 +204,15 @@ export function acceptsHtml(accept: string) {
 }
 
 // A dotted username or release number is not necessarily a file.
+/** @internal */
 export const assetSuffix =
   /[.](?:[cm]?[jt]sx?|vue|svelte|css|scss|sass|less|styl|pcss|map|json|xml|webmanifest|manifest|wasm|html?|txt|md|csv|pdf|zip|gz|br|tar|avif|bmp|gif|ico|jpe?g|png|svgz?|webp|tiff?|woff2?|eot|otf|ttf|mp[34]|webm|wav|ogg|ogv|m4[av]|vtt)$/i
+/** @internal */
 export function isAsset(path: string) {
   return path.startsWith('/assets/') || assetSuffix.test(path)
 }
 
+/** @internal */
 export function requestPath(base: string, url: string, method = 'GET') {
   if (method !== 'GET' && method !== 'HEAD') return null
   const pathname = url.split('?', 1)[0]!
@@ -169,10 +221,12 @@ export function requestPath(base: string, url: string, method = 'GET') {
   return reserved.test(path) ? null : path
 }
 
+/** @internal */
 export function pageUrl(path: string) {
   return path.endsWith('/index.html') ? path.slice(0, -10) : path.endsWith('/') ? path : path + '/'
 }
 
+/** @internal */
 export function match(site: Manifest, url: string, method = 'GET', accept = '*/*'): Result {
   let path: string | null
   try {

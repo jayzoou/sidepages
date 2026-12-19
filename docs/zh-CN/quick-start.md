@@ -1,6 +1,6 @@
 # SidePages
 
-[English](../../README.md) · 简体中文 · [官网](https://jayzoou.github.io/sidepages/zh/) · [文档](https://jayzoou.github.io/sidepages/zh/docs/) · [在线体验](https://jayzoou.github.io/sidepages/zh/playground/)
+[English](https://github.com/jayzoou/sidepages/blob/main/README.md) · 简体中文 · [官网](https://jayzoou.github.io/sidepages/zh/) · [文档](https://jayzoou.github.io/sidepages/zh/docs/) · [在线体验](https://jayzoou.github.io/sidepages/zh/playground/)
 
 **为已有的 Vite SPA 添加静态页面。**
 
@@ -74,12 +74,23 @@ export default defineConfig({
 
 ### 查看效果
 
+先执行 `npm run dev`，打开 `/help/`，修改标题并刷新。停止开发服务后依次运行 `npm run build` 和 `npm run preview`。如果项目没有这些脚本，使用对应命令。
+
 ```sh
+npx vite
 npx vite build
 npx vite preview
 ```
 
 访问 `/help/`，查看 `dist/help/index.html`。从 SPA 使用 `<a href="/help/">` 整页跳转。已有 Router 路由继续在客户端渲染，独立页面由 SidePages 生成。
+
+预览时禁用 JavaScript 并刷新帮助页，确认正文仍可读、`dist/sidepages.json` 的 `pages` 包含 `/help/`。重新启用脚本后刷新已有 SPA 深链接。仅返回 HTTP 200 可能是 SPA 回退。
+
+官网也用 SidePages 构建。无水合帮助页的浏览器测试记录了 0 次应用脚本请求、0 B 应用 JS。SidePages 1.1.0 压缩后约 48 KiB，直接生产依赖 1 个。
+
+### MDX（需 SidePages 1.1）
+
+安装开发依赖 `@mdx-js/rollup@^3.1.0`，使用 `pages({ dir: 'pages', mdx: true })`，创建 `pages/help.mdx` 即可生成 `/help/`。已配置 MDX 插件时使用 `mdx: 'external'`。普通项目无需安装编译器。
 
 ## 常用配置
 
@@ -91,6 +102,6 @@ npx vite preview
 
 **部署** 优先提供生成的静态文件，再根据 `dist/sidepages.json` 配置 SPA 回退。[部署指南](https://jayzoou.github.io/sidepages/zh/docs/deployment/)
 
-**[示例](https://jayzoou.github.io/sidepages/zh/examples/)** [React Router](https://github.com/jayzoou/sidepages/tree/HEAD/examples/react-hybrid) · [Vue Router](https://github.com/jayzoou/sidepages/tree/HEAD/examples/vue-hybrid) · [从零创建博客](https://jayzoou.github.io/sidepages/zh/docs/blog/)
+**[React Router 与 Vue Router 示例](https://jayzoou.github.io/sidepages/zh/examples/)** · [从零创建博客](https://jayzoou.github.io/sidepages/zh/docs/blog/)
 
 [使用指南](https://jayzoou.github.io/sidepages/zh/docs/getting-started/) · [API](https://jayzoou.github.io/sidepages/zh/docs/api/) · [迁移](https://jayzoou.github.io/sidepages/zh/docs/migration/) · [性能实测](https://jayzoou.github.io/sidepages/zh/benchmarks/) · [MIT](../../LICENSE)

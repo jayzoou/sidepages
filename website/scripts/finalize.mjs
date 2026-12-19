@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
-// The 1.0 component API handles titles and descriptions. Document language
+// The component API handles titles and descriptions. Document language
 // and the alternate URL pairs belong to the website build, outside hydration.
 const site = JSON.parse(readFileSync('dist/sidepages.json', 'utf8'))
 const root = new URL(site.base, process.env.SITE_ORIGIN || 'https://jayzoou.github.io')

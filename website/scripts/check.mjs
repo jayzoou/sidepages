@@ -11,10 +11,9 @@ assert.equal(pkg.version, sitePackage.version)
 assert.equal(pkg.version, sitePackage.devDependencies.sidepages)
 assert.equal(lock.version, pkg.version)
 assert.equal(lock.resolved, 'https://registry.npmjs.org/sidepages/-/sidepages-' + pkg.version + '.tgz')
-assert.equal(
-  lock.integrity,
-  'sha512-NhcYPWxqIY+DbElGdlfQfV3jypMYsaoMaTm+snkAJwXGMVwsL8dQ1KKseBbEI5HD2Vf2VI2KS7tyaI4diF4wsA==',
-)
+const release = JSON.parse(readFileSync('../docs/results/release-1.1.json'))
+assert.equal(pkg.version, release.version)
+assert.equal(lock.integrity, release.integrity)
 assert.equal(site.base, '/sidepages/')
 assert.equal(site.spa.fallback, 'demo/app/index.html')
 assert.equal(site.notFound, '404.html')
@@ -77,6 +76,14 @@ for (const [path, file] of Object.entries(pages)) {
     by('a').some((i) => i.href === 'https://www.npmjs.com/package/sidepages/v/' + pkg.version),
     path,
   )
+  if (path.endsWith('/examples/')) {
+    const prefix = 'https://github.com/jayzoou/sidepages/tree/v' + pkg.version + '/examples/'
+    for (const folder of ['react-hybrid', 'vue-hybrid', 'static-blog', 'react-mdx', 'vue-mdx', 'vue-entries'])
+      assert.ok(
+        by('a').some((item) => item.href === prefix + folder),
+        path + ' ' + folder,
+      )
+  }
   if (file === site.notFound) continue
   const zh = path.startsWith('/zh/')
   const other = zh ? path.slice(3) : '/zh' + path
@@ -97,7 +104,7 @@ for (const [path, file] of Object.entries(pages)) {
     assert.equal(url.pathname, site.base + route.slice(1), path)
     assert.equal(url.origin, new URL(canonical.href).origin)
   }
-  if (path.endsWith('/docs/')) assert.ok(by('a').filter((i) => i.href?.includes('/docs/')).length >= 13, path)
+  if (path.endsWith('/docs/')) assert.ok(by('a').filter((i) => i.href?.includes('/docs/')).length >= 14, path)
   if (/\/docs\/.+\/$/.test(path)) {
     assert.ok(by('h2').length > 0, path)
     for (const title of by('h2'))
@@ -126,8 +133,8 @@ for (const [path, link] of links) {
   } else if (target.hash && key !== spa)
     assert.ok(anchors[key].has(target.hash.slice(1)), path + ' broken anchor ' + link)
 }
-assert.equal(staticCount, 43)
-assert.equal(Object.keys(site.pages).length, 44)
+assert.equal(staticCount, 45)
+assert.equal(Object.keys(site.pages).length, 46)
 console.log(
   'Verified',
   links.length,

@@ -9,6 +9,9 @@ for (const framework of ['react', 'vue']) {
         ? readdirSync('tests').filter((name) => name.endsWith('.test.mjs'))
         : [
             'contract.test.mjs',
+            'entries.test.mjs',
+            'mdx.test.mjs',
+            'cache.test.mjs',
             'hosting.test.mjs',
             'hydrate.test.mjs',
             'scale.test.mjs',
@@ -28,7 +31,12 @@ for (const framework of ['react', 'vue']) {
   try {
     execFileSync(
       process.execPath,
-      ['--test', '--test-reporter=spec', ...tests.map((name) => 'tests/' + name)],
+      [
+        '--test',
+        '--test-reporter=spec',
+        ...(process.argv.includes('--no-browser') ? ['--test-skip-pattern=MDX hybrid preserves'] : []),
+        ...tests.map((name) => 'tests/' + name),
+      ],
       {
         stdio: 'inherit',
         env: { ...process.env, SIDEPAGES_FRAMEWORK: framework, SIDEPAGES_TEST_CACHE: cache },

@@ -39,7 +39,7 @@ export const spa = {
     createRoot(document.getElementById('app')).render(<h1>App</h1>)`,
 }
 
-export async function fixture(t, files, options = {}, base = '/') {
+export async function fixture(t, files, options = {}, base = '/', extraPlugins = []) {
   const root = await mkdtemp(join(process.cwd(), '.sidepages-test-'))
   t.after(() => rm(root, { force: true, recursive: true, maxRetries: 3 }))
   for (const [file, source] of Object.entries(files)) {
@@ -48,17 +48,19 @@ export async function fixture(t, files, options = {}, base = '/') {
     await writeFile(path, source)
   }
   const builds = []
+  // Concurrent temporary apps would otherwise share the parent package's optimizer cache.
+  const cacheDir = process.env.SIDEPAGES_TEST_CACHE
+    ? join(process.env.SIDEPAGES_TEST_CACHE, basename(root))
+    : join(root, 'node_modules/.vite')
   const config = () => ({
     root,
     base,
     configFile: false,
-    // Concurrent temporary apps would otherwise share the parent package's optimizer cache.
-    cacheDir: process.env.SIDEPAGES_TEST_CACHE
-      ? join(process.env.SIDEPAGES_TEST_CACHE, basename(root))
-      : join(root, 'node_modules/.vite'),
+    cacheDir,
     logLevel: 'silent',
     build: { assetsInlineLimit: 0 },
     plugins: [
+      ...extraPlugins,
       frameworkPlugin(),
       pages(options),
       {
@@ -72,6 +74,7 @@ export async function fixture(t, files, options = {}, base = '/') {
   })
   return {
     root,
+    cacheDir,
     builds,
     read: (file) => readFile(join(root, 'dist', file), 'utf8'),
     build: (overrides = {}) => {

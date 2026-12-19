@@ -1,9 +1,9 @@
-import initial from '../../../docs/results/bench-1797628822904.jsonl?raw'
-import repeat from '../../../docs/results/bench-1797629798236.jsonl?raw'
-import log from '../../../docs/results/final-release.log?raw'
+import standard from '../../../docs/results/1.1-standard.ndjson?raw'
+import incremental from '../../../docs/results/1.1-vue-incremental.ndjson?raw'
+import release from '../../../docs/results/release-1.1.json'
 import packageInfo from '../../node_modules/sidepages/package.json'
 
-// Precomputed in the build only. The interactive demos never import this module.
+// Only the static pages import the raw measurements.
 type Sample = {
   framework: string
   kind: string
@@ -12,37 +12,51 @@ type Sample = {
   ms: number
   html: number
   js: number
+  peakTreeKiB: number
+  renderStats?: { hits: number; misses: number }
 }
-const rows = (file: string): Sample[] =>
-  file
-    .trim()
-    .split('\n')
-    .slice(1)
-    .map((line) => JSON.parse(line))
-const samples = rows(initial)
-export const sizes = [10, 100, 1000, 10000]
-export function median(framework: string, count: number, kind = 'dynamic', retest = false) {
-  const group = (retest ? rows(repeat) : samples)
-    .filter((r) => r.framework === framework && r.kind === kind && r.count === count && r.cache === 'cold')
-    .sort((a, b) => a.ms - b.ms)
-  if (group.length !== 5 || group.some((r) => r.html !== count || r.js !== 0))
+function rows(file: string): Sample[] {
+  const [header, ...data] = file.trim().split('\n')
+  if (JSON.parse(header).version !== release.version || release.version !== packageInfo.version)
+    throw Error('Benchmark version does not match the installed package')
+  return data.map((line) => JSON.parse(line))
+}
+function middle(group: Sample[], metric: 'ms' | 'peakTreeKiB' = 'ms') {
+  const values = group.map((r) => r[metric]).sort((a, b) => a - b)
+  if (
+    values.length !== 5 ||
+    values.some((n) => !Number.isFinite(n) || n <= 0) ||
+    group.some((r) => r.html !== r.count || r.js !== 0)
+  )
     throw Error('Invalid benchmark group')
-  return group[2].ms
+  return values[2]
 }
-export const scripts = Array.from(
-  log.matchAll(/\{"spa":.+\}/g),
-  (m) => JSON.parse(m[0]) as { spaDelta: number; calcDelta: number; jsonBytes: number },
-).slice(-2)
-export const paint = Array.from(
-  log.matchAll(/\{"bytes":.+manualTimes.+\}/g),
-  (m) => JSON.parse(m[0]) as { manualTimes: number[]; articleTimes: number[] },
-)
-export const blogDelta = Array.from(
-  log.matchAll(/SPA first JS gzip bytes .+?: (\d+), (\d+)/g),
-  (m) => Number(m[2]) - Number(m[1]),
-).slice(-2)
-export const dependencyCount = Object.keys(packageInfo.dependencies).length
+
+const samples = rows(standard)
+export const sizes = [10, 100, 1000, 10000]
+export function median(framework: string, count: number, kind = 'dynamic') {
+  return middle(
+    samples.filter(
+      (r) => r.framework === framework && r.kind === kind && r.count === count && r.cache === 'cold',
+    ),
+  )
+}
+export const maxTime = Math.max(...sizes.flatMap((n) => [median('react', n), median('vue', n)]))
+
+const vue = rows(incremental)
+export const rebuilds = ['cold', 'warm', 'edit'].map((cache, index) => {
+  const group = vue.filter(
+    (r) =>
+      r.cache === cache && r.framework === 'vue' && r.kind === 'vue-file-incremental' && r.count === 10000,
+  )
+  const hits = [0, 10000, 9999][index]
+  if (group.some((r) => r.renderStats?.hits !== hits || r.renderStats.misses !== 10000 - hits))
+    throw Error('Unexpected page cache results')
+  return { cache, hits, ms: middle(group), peakMiB: Math.round(middle(group, 'peakTreeKiB') / 1024) }
+})
+
+export const { scripts, paint, blogDelta } = release
 if ([scripts, paint, blogDelta].some((rows) => rows.length !== 2))
   throw Error('Expected React and Vue measurements')
-// Compressed length of the sidepages@1.0.1 tarball from the npm registry.
-export const packageSize = (40958 / 1024).toFixed(1)
+export const dependencyCount = Object.keys(packageInfo.dependencies).length
+export const packageSize = (release.size / 1024).toFixed(1)

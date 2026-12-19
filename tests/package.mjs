@@ -44,9 +44,11 @@ try {
     'docs/migration-1.0.zh-CN.md',
   ]
   for (const file of await readdir('src', { recursive: true })) {
-    if (file.endsWith('.ts'))
-      for (const suffix of ['.js', '.d.ts'])
-        allowed.push('dist/' + file.slice(0, -3).replaceAll('\\', '/') + suffix)
+    if (!file.endsWith('.ts')) continue
+    const stem = file.slice(0, -3).replaceAll('\\', '/')
+    allowed.push('dist/' + stem + '.js')
+    if (!stem.includes('/') || ['core/data', 'core/routes', 'core/entries'].includes(stem))
+      allowed.push('dist/' + stem + '.d.ts')
   }
   assert.deepEqual(pack.files.map((f) => f.path).sort(), allowed.sort())
   // npm can select any matching root README, even one omitted from the files list.
@@ -95,7 +97,15 @@ try {
           ? ['react', 'react-dom', '@types/react', '@vitejs/plugin-react', 'react-router', 'react-router-dom']
           : ['vue', '@vue/server-renderer', '@vitejs/plugin-vue', 'vue-router']),
       ]
-      if (pure) blocked.push('react-router', 'react-router-dom', 'vue-router', 'playwright-core')
+      if (pure)
+        blocked.push(
+          '@mdx-js/rollup',
+          '@mdx-js/mdx',
+          'react-router',
+          'react-router-dom',
+          'vue-router',
+          'playwright-core',
+        )
       for (const name of blocked)
         assert.ok(!Object.keys(packages).some((path) => path.endsWith('node_modules/' + name)), name)
     }
@@ -226,9 +236,22 @@ try {
 
     console.log(metrics)
     // Only add the router and test runner after verifying the standalone site.
+    await put(
+      'missing-mdx.mjs',
+      `
+      import {build} from 'vite'
+      import pages from 'sidepages/${framework}'
+      import assert from 'node:assert/strict'
+      await assert.rejects(build({configFile:false,logLevel:'silent',plugins:[pages({mode:'static',mdx:true,dir:'only-mdx'})]}), /npm install -D @mdx-js\\/rollup/)
+    `,
+    )
+    await mkdir(join(app, 'only-mdx'))
+    await put('only-mdx/index.mdx', '# Install the compiler')
+    execFileSync(process.execPath, ['missing-mdx.mjs'], { cwd: app, stdio: 'inherit' })
     const router = vue ? 'vue-router' : 'react-router-dom'
     install(
       '--save-dev',
+      '@mdx-js/rollup@' + devDependencies['@mdx-js/rollup'],
       router + '@' + devDependencies[router],
       'playwright-core@' + devDependencies['playwright-core'],
     )
@@ -236,6 +259,9 @@ try {
     await mkdir(join(app, 'tests'))
     const tests = [
       'contract.test.mjs',
+      'entries.test.mjs',
+      'mdx.test.mjs',
+      'cache.test.mjs',
       'compat.test.mjs',
       'hosting.test.mjs',
       'scale.test.mjs',

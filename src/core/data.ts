@@ -2,6 +2,8 @@ import { segment } from './routes.js'
 
 /** Page metadata. Supplied fields take precedence over component metadata. */
 export interface PageHead {
+  lang?: string
+  robots?: string
   title?: string
   description?: string
   /** HTTP(S) URL or root-relative URL including any deployment base. */
@@ -25,7 +27,15 @@ export interface StaticPath<Props extends object = Record<string, unknown>> exte
   params: Record<string, string>
 }
 
+export interface DocumentDefaults {
+  lang?: string
+  viewport?: string
+  icon?: string
+}
+
 export interface Template {
+  id?: string
+  head?: PageHead
   source: string
   parts: string[]
   keys: string[]
@@ -35,6 +45,7 @@ export interface Template {
 
 export type ImportData = (file: string) => Promise<Record<string, unknown>>
 
+/** @internal */
 export function parameters(parts: string[], source: string) {
   const keys: string[] = []
   for (const part of parts) {
@@ -59,16 +70,36 @@ function validate(template: Template, value: unknown) {
   if (!record(value)) throw Error('Expected a page data object')
   const { params, props = {}, head = {} } = value
   if (!record(props)) throw Error('props must be an object')
+  validateHead(head)
+  const parts = resolveParts(template, params)
+  return { parts, props, head }
+}
+
+/** @internal */
+export function validateHead(head: unknown): asserts head is PageHead
+/** @internal */
+export function validateHead(head: unknown, defaults: true): asserts head is DocumentDefaults
+/** @internal */
+export function validateHead(head: unknown, defaults = false) {
   if (!record(head)) throw Error('head must be an object')
   for (const [key, item] of Object.entries(head)) {
-    if (!['title', 'description', 'canonical'].includes(key) || typeof item !== 'string')
+    const fields = defaults
+      ? ['lang', 'viewport', 'icon']
+      : ['title', 'description', 'canonical', 'lang', 'robots']
+    if (
+      !fields.includes(key) ||
+      typeof item !== 'string' ||
+      (['lang', 'viewport', 'robots'].includes(key) && !item.trim())
+    )
       throw Error('Invalid head.' + key)
     if (
-      key === 'canonical' &&
+      (key === 'canonical' || key === 'icon') &&
       !((/^https?:\/\//i.test(item) && URL.canParse(item)) || /^\/(?![\/\\])/.test(item))
     )
-      throw Error('head.canonical must be an HTTP(S) URL or root-relative path')
+      throw Error('head.' + key + ' must be an HTTP(S) URL or root-relative path')
   }
+}
+function resolveParts(template: Template, params: unknown) {
   const parts = template.parts.map((part) => {
     if (!part.startsWith('[')) return part
     const key = part.slice(1, -1)
@@ -84,9 +115,10 @@ function validate(template: Template, value: unknown) {
     (!record(params) || !template.keys.length || Object.keys(params).length !== template.keys.length)
   )
     throw Error('Expected exactly these parameters: ' + template.keys.join(', '))
-  return { parts, props, head: head as PageHead }
+  return parts
 }
 
+/** @internal */
 export async function loadData(template: Template, importer: ImportData) {
   if (!template.data && template.keys.length)
     throw Error(
@@ -96,7 +128,7 @@ export async function loadData(template: Template, importer: ImportData) {
         template.source.replace(/\.[^.]+$/, '.data.ts') +
         ' exporting getStaticPaths(). Return one entry per URL.',
     )
-  if (!template.data) return [{ parts: template.parts, props: {}, head: {} }]
+  if (!template.data) return [{ parts: template.parts, props: {}, head: template.head ?? {} }]
   const dynamic = template.keys.length > 0
   const method = dynamic ? 'getStaticPaths' : 'load'
   const file = template.data
@@ -112,7 +144,8 @@ export async function loadData(template: Template, importer: ImportData) {
       if (!Array.isArray(rows)) throw Error('Expected an array of static paths')
       return Array.from(rows, (row, i) => {
         try {
-          return validate(template, row)
+          const data = validate(template, row)
+          return { ...data, head: { ...template.head, ...data.head } }
         } catch (error) {
           throw Error('entry ' + (i + 1) + ': ' + String(error), { cause: error })
         }

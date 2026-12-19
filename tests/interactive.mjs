@@ -101,3 +101,50 @@ for (const pure of [true, false])
       }
     },
   )
+
+test('explicit entries keep the viewport, wrapper and interactivity after hydration', async (t) => {
+  const source = 'pages/Index' + ext
+  const viewport = '<meta name="viewport" content="width=device-width, viewport-fit=cover" />'
+  const site = await fixture(
+    t,
+    {
+      ...spa,
+      [source]: isVue
+        ? `<script setup>import {ref} from 'vue';const n=ref(0)</script><template><main><Teleport to="head">${viewport}</Teleport><button @click="n++">{{n}}</button></main></template>`
+        : `import {useState} from 'react';export default function Page(){const [n,set]=useState(0);return <main>${viewport}<button onClick={()=>set(n+1)}>{n}</button></main>}`,
+      'wrap.js': isVue
+        ? "import {h} from 'vue';export default ({Page,path})=>({render:()=>h('section',{title:path},[h(Page)])})"
+        : "import {createElement as h} from 'react';export default ({Page,path})=>()=>h('section',{title:path},h(Page))",
+    },
+    { entries: () => [{ path: '/example/', source, wrap: 'wrap.js' }], hydrate: true },
+    '/site/',
+  )
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  for (const dev of [true, false]) {
+    if (!dev) await site.build()
+    const server = await site.server(dev)
+    const page = await browser.newPage()
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('console', (m) => {
+      if (['warning', 'error'].includes(m.type())) errors.push(m.text())
+    })
+    page.on('response', (r) => {
+      if (r.status() >= 400) errors.push(r.url())
+    })
+    try {
+      const res = await page.goto(server.origin + '/site/example/')
+      assert.equal(res.status(), 200)
+      assert.match(await res.text(), /title="\/example\/"/)
+      await page.locator('button').click({ timeout: 5000 })
+      assert.deepEqual(errors, [])
+      assert.equal(await page.locator('button').innerText(), '1')
+      assert.equal(await page.locator('meta[name="viewport"]').count(), 1)
+      assert.match(await page.locator('meta[name="viewport"]').getAttribute('content'), /viewport-fit=cover/)
+    } finally {
+      await page.close()
+      await server.close()
+    }
+  }
+})

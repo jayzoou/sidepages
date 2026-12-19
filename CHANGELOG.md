@@ -1,5 +1,20 @@
 # SidePages 更新记录
 
+## 1.1.0
+
+- **Pages / 页面** — Map URLs to components with `entries()`, or use `indexNames`, `wrap` and `resolvePage` with directory discovery. Read the final asset map via `onPagesResolved`.
+  显式指定入口或复用已有目录、布局与路由。构建回调提供每页的水合入口、样式和模块信息。
+- **MDX** — Set `mdx: true` with the optional `@mdx-js/rollup` peer, or choose `mdx: 'external'` to keep your pipeline. Built-in transforms are cached by default.
+  React 和 Vue 均可直接扫描 MDX。内置编译缓存可通过 `mdxCache: false` 关闭，外部插件链自行管理缓存。
+- **HTML** — Configure `document`, page language and robots metadata. Fixed duplicate viewports and Vue functional pages with missing content.
+  新增文档默认值和页面语言、索引策略。修复重复 viewport 与 Vue 函数组件正文缺失，改进空目录诊断。
+- **Builds / 构建** — Large sites render in batches. Eligible Vue projects isolate compilation and overlap it with output cleanup on cached rebuilds. Set `renderBatchSize: false` for process-local state.
+  大站分批回收渲染线程。符合条件的 Vue 增量构建可并行编译和清理旧输出。依赖主进程状态时可关闭隔离。
+- **Caching / 缓存** — Opt into `renderCache` for deterministic pages. Dependency checks cover the chunks each page evaluated. Bump the key when external inputs change.
+  页面缓存默认关闭。按实际执行的依赖检查变更，构建图外的输入变化时请更新版本键。
+- **Upgrade / 升级** — Keep the 1.0.1 config, peer ranges and manifest v1. Hydration remains opt-in. See [Migration](docs/en/migration.md).
+  原配置、依赖范围和清单 v1 保持兼容。回退时一起恢复配置、锁文件和产物。详见[迁移指南](docs/zh-CN/migration.md)。
+
 ## 1.0.1
 
 - npm 主页指向 [SidePages 官网](https://jayzoou.github.io/sidepages/)。英文 [README](README.md) 为包内唯一的根目录说明文件，[中文快速开始](docs/zh-CN/quick-start.md) 随包提供。

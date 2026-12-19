@@ -3,6 +3,36 @@ import { readFileSync } from 'node:fs'
 import { chromium, firefox, webkit } from 'playwright-core'
 import { target, publishedManifest } from './target.mjs'
 
+const release = JSON.parse(readFileSync('../docs/results/release-1.1.json'))
+const readSamples = (file) =>
+  readFileSync('../docs/results/' + file, 'utf8')
+    .trim()
+    .split('\n')
+    .slice(1)
+    .map(JSON.parse)
+const standard = readSamples('1.1-standard.ndjson')
+const incremental = readSamples('1.1-vue-incremental.ndjson')
+function medianTime(rows) {
+  assert.equal(rows.length, 5)
+  return (rows.map((row) => row.ms).sort((a, b) => a - b)[2] / 1000).toFixed(2) + ' s'
+}
+const expected = [
+  'sidepages@' + release.version,
+  (release.size / 1024).toFixed(1) + ' KiB',
+  ...release.scripts.flatMap((r) => [r.spaDelta + ' B', r.calcDelta + ' B']),
+  ...release.paint.flatMap((r) => [r.manualTimes.join(' / ') + ' ms', r.articleTimes.join(' / ') + ' ms']),
+  ...['react', 'vue'].flatMap((fw) =>
+    ['dynamic', 'individual'].map((kind) =>
+      medianTime(
+        standard.filter(
+          (r) => r.count === 10000 && r.cache === 'cold' && r.framework === fw && r.kind === kind,
+        ),
+      ),
+    ),
+  ),
+  ...['cold', 'warm', 'edit'].map((cache) => medianTime(incremental.filter((r) => r.cache === cache))),
+  '9,999',
+]
 const live = process.argv.includes('--live')
 const engine = process.argv.slice(2).find((s) => s !== '--live') || 'chromium'
 const manifest = live ? await publishedManifest() : JSON.parse(readFileSync('dist/sidepages.json'))
@@ -23,7 +53,9 @@ async function open(width, javaScriptEnabled = true) {
   p.on('response', (res) => {
     if (res.status() >= 400 && !res.url().endsWith('/missing/')) errors.push(res.status() + ' ' + res.url())
   })
-  p.on('requestfailed', (r) => errors.push('failed ' + r.url()))
+  p.on('requestfailed', (r) =>
+    errors.push('failed ' + r.url() + ' on ' + p.url() + ' ' + r.failure()?.errorText),
+  )
   return p
 }
 async function fit(p) {
@@ -44,6 +76,9 @@ async function visit(p, path, status = 200) {
 async function click(p, selector, path) {
   await p.locator(selector).click()
   await p.waitForURL(site.url + path)
+  // Finish loading the destination before the next navigation cancels its font request.
+  await p.waitForLoadState('load')
+  await fit(p)
 }
 async function output(p, value) {
   await p.waitForFunction((text) => document.querySelector('output')?.textContent === text, value)
@@ -71,10 +106,24 @@ try {
         new URL(path.slice(1), new URL(manifest.base, process.env.SITE_ORIGIN || 'https://jayzoou.github.io'))
           .href,
       )
+      if (path === '/' || path === '/zh/') {
+        const times = await p.locator('.proof-bar strong').allTextContents()
+        assert.deepEqual(
+          times,
+          ['react', 'vue'].map((fw) =>
+            medianTime(
+              standard.filter(
+                (r) => r.count === 10000 && r.cache === 'cold' && r.framework === fw && r.kind === 'dynamic',
+              ),
+            ),
+          ),
+        )
+      }
       if (path.endsWith('/benchmarks/')) {
+        await p.locator('.bench summary').click()
+        await fit(p)
         const content = await p.locator('.bench').innerText()
-        for (const n of ['707 B', '144 B', '438 B', '120 B', '1.61 s', '1.19 s', '12.46 s', '11.07 s'])
-          assert.ok(content.includes(n), n)
+        for (const value of expected) assert.ok(content.includes(value), path + ' ' + value)
       }
     }
     await visit(p, 'missing/', 404)
@@ -111,6 +160,9 @@ try {
   await click(p, '[data-lang]', '')
   await click(p, '.hero .button', 'docs/getting-started/')
   await click(p, '[data-lang]', 'zh/docs/getting-started/')
+  await click(p, '.prose a[href*="/docs/choosing/"]', 'zh/docs/choosing/')
+  await click(p, '[data-lang]', 'docs/choosing/')
+  await click(p, '[data-lang]', 'zh/docs/choosing/')
   await p.locator('.small-nav summary').click()
   await click(p, '.small-nav a[href*="/docs/hydration/"]', 'zh/docs/hydration/')
   await visit(p, 'zh/demo/calculator/')

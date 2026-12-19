@@ -1,6 +1,6 @@
 import { ArrowUpRight, ArrowRight } from 'lucide-react'
 import { Layout, Intro, More } from './Layout'
-import { chapters, doc, href, repo, tag, type Locale } from '../site'
+import { chapters, doc, href, repo, tag, version, type Locale } from '../site'
 import { Demos } from './Demos'
 import { posts } from '../content/posts'
 import { Benchmarks } from './Benchmarks'
@@ -16,14 +16,14 @@ const labels = {
   examples: [
     'Examples',
     '使用示例',
-    'Explore three working projects. Read the guide, inspect the source or run a local preview.',
-    '从三个可运行的项目入手。阅读教程、查看源码，或在本地启动预览。',
+    'Explore six working projects. Read the guide, inspect the source or run a local preview.',
+    '从六个可运行的项目入手。阅读教程、查看源码，或在本地启动预览。',
   ],
   benchmarks: [
     'Benchmarks',
     '性能实测',
-    'How much JavaScript reaches the browser? How long does it take to generate 10,000 pages? Explore the 1.0.0 release tests.',
-    '浏览器实际下载多少 JavaScript？生成一万页需要多久？查看 1.0.0 版本的实测数据。',
+    `How much JavaScript reaches the browser? How long does it take to generate 10,000 pages? Explore the ${version} release tests.`,
+    `浏览器实际下载多少 JavaScript？生成一万页需要多久？查看 ${version} 版本的实测数据。`,
   ],
   playground: [
     'Try SidePages',
@@ -67,6 +67,30 @@ export default function SectionPage({ zh, section }: Locale & { section: Section
         : 'Generate an index and three posts from one JSON file without a router or SPA entry.',
       'blog',
     ],
+    [
+      'react-mdx',
+      'React + MDX',
+      zh
+        ? '给 MDX 首页加上共享布局，帮助页保持纯静态。'
+        : 'Wrap an MDX homepage in a shared layout and keep Help static.',
+      'api',
+    ],
+    [
+      'vue-mdx',
+      'Vue + MDX',
+      zh
+        ? '将 MDX 编译为 Vue 页面，只水合首页。'
+        : 'Compile MDX into Vue pages and hydrate only the homepage.',
+      'api',
+    ],
+    [
+      'vue-entries',
+      zh ? 'Vue 显式入口' : 'Vue with explicit entries',
+      zh
+        ? '从现有组件生成页面，分别指定 URL、布局和标题。'
+        : 'Map existing components to URLs, layouts and titles.',
+      'api',
+    ],
   ] as const
   return (
     <Layout zh={zh} title={title} description={copy} path={section + '/'}>
@@ -92,7 +116,7 @@ export default function SectionPage({ zh, section }: Locale & { section: Section
                   <p>{text}</p>
                 </div>
                 <div>
-                  <More to={doc(zh, id)}>{zh ? '查看教程' : 'Read guide'}</More>
+                  <More to={doc(zh, id)}>{id === 'api' ? 'API' : zh ? '查看教程' : 'Read guide'}</More>
                   <a href={repo + '/tree/' + tag + '/examples/' + folder}>
                     {zh ? '查看源码' : 'Source code'} <ArrowUpRight size={15} />
                   </a>
@@ -103,8 +127,8 @@ export default function SectionPage({ zh, section }: Locale & { section: Section
               <h2>{zh ? '在本地运行' : 'Run locally'}</h2>
               <p>
                 {zh
-                  ? '从 ' + tag + ' 源码安装依赖并构建三个示例。'
-                  : 'Check out the ' + tag + ' source and build the three examples.'}
+                  ? '从 ' + tag + ' 源码安装依赖并构建六个示例。'
+                  : 'Check out the ' + tag + ' source and build all six examples.'}
               </p>
               <pre>
                 <code>
@@ -131,6 +155,11 @@ export default function SectionPage({ zh, section }: Locale & { section: Section
                   <b>{zh ? '静态博客' : 'Static blog'}</b> ·{' '}
                   <code>npx vite preview examples/static-blog</code>
                 </li>
+                {examples.slice(3).map(([folder, name]) => (
+                  <li key={folder}>
+                    <b>{name}</b> · <code>npx vite preview examples/{folder}</code>
+                  </li>
+                ))}
               </ul>
               <p>
                 {zh

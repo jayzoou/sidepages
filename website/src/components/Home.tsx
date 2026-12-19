@@ -3,7 +3,7 @@ import { doc, href, release, tag, version, type Locale } from '../site'
 import { Layout, More } from './Layout'
 import { Demos } from './Demos'
 import { Stack } from './Stack'
-import { median, packageSize, dependencyCount } from '../content/results'
+import { median, maxTime, packageSize, dependencyCount } from '../content/results'
 import '../styles/home.css'
 
 export default function Home({ zh }: Locale) {
@@ -41,7 +41,7 @@ export default function Home({ zh }: Locale) {
         <section className="hero">
           <div className="hero-copy">
             <a className="version" href={release}>
-              <i /> {tag} <span>{zh ? '稳定版' : 'Stable release'}</span>
+              <i /> {tag} <span>{zh ? '正式构建' : 'Release build'}</span>
               <ArrowUpRight size={14} />
             </a>
             <h1>
@@ -127,18 +127,18 @@ export default function Home({ zh }: Locale) {
           <h2>{zh ? '一个模板，生成 10,000 篇文章。' : 'One template. 10,000 pages.'}</h2>
           <p>
             {zh
-              ? 'SidePages 1.0.0 在 Apple M5 Pro 上五轮冷构建的中位数。'
-              : 'SidePages 1.0.0 on Apple M5 Pro, median of five cold builds.'}
+              ? `SidePages ${version} 在 Apple M5 Pro 上五轮冷构建的中位数。`
+              : `SidePages ${version} on Apple M5 Pro, median of five cold builds.`}
           </p>
           {['react', 'vue'].map((fw, i) => {
-            const time = median(fw, 10000) / 1000
+            const ms = median(fw, 10000)
             return (
               <div key={fw} className="proof-bar">
                 <b>{i ? 'Vue' : 'React'}</b>
                 <div>
-                  <span style={{ width: (time / 15) * 100 + '%' }} />
+                  <span style={{ width: (ms / maxTime) * 100 + '%' }} />
                 </div>
-                <strong>{time.toFixed(2)} s</strong>
+                <strong>{(ms / 1000).toFixed(2)} s</strong>
               </div>
             )
           })}

@@ -1,0 +1,173 @@
+{
+  "version": "1.1.0",
+  "filename": "sidepages-1.1.0.tgz",
+  "size": 48937,
+  "unpackedSize": 130021,
+  "integrity": "sha512-xdWN8sXgMzVj2D4BNhFhCa3aO1fp4LQLRkTCe6zmbNlGXMUzQRseDPIkqzhLG3XLlm4mMRKSftJWkXW7ycqekw==",
+  "sha256": "aca1ec5f9e883eefce64633d52ea23261197530e962efc216dc3a81a4e16cc4f",
+  "files": 43,
+  "frameworks": [
+    "react",
+    "vue"
+  ],
+  "scripts": [
+    {
+      "spa": 81765,
+      "hybrid": 82472,
+      "spaDelta": 707,
+      "hand": 67721,
+      "calc": 68159,
+      "calcDelta": 438,
+      "jsonBytes": 22
+    },
+    {
+      "spa": 35022,
+      "hybrid": 35172,
+      "spaDelta": 150,
+      "hand": 26869,
+      "calc": 27157,
+      "calcDelta": 288,
+      "jsonBytes": 22
+    }
+  ],
+  "paint": [
+    {
+      "bytes": 4419,
+      "samples": {
+        "manual.html": [
+          [
+            216,
+            216,
+            0
+          ],
+          [
+            212,
+            212,
+            0
+          ],
+          [
+            208,
+            208,
+            0
+          ],
+          [
+            216,
+            216,
+            0
+          ],
+          [
+            208,
+            208,
+            0
+          ]
+        ],
+        "article/": [
+          [
+            208,
+            208,
+            0
+          ],
+          [
+            212,
+            212,
+            0
+          ],
+          [
+            212,
+            212,
+            0
+          ],
+          [
+            212,
+            212,
+            0
+          ],
+          [
+            212,
+            212,
+            0
+          ]
+        ]
+      },
+      "manualTimes": [
+        212,
+        212
+      ],
+      "articleTimes": [
+        212,
+        212
+      ]
+    },
+    {
+      "bytes": 4419,
+      "samples": {
+        "manual.html": [
+          [
+            204,
+            204,
+            0
+          ],
+          [
+            204,
+            204,
+            0
+          ],
+          [
+            208,
+            208,
+            0
+          ],
+          [
+            208,
+            208,
+            0
+          ],
+          [
+            208,
+            208,
+            0
+          ]
+        ],
+        "article/": [
+          [
+            212,
+            212,
+            0
+          ],
+          [
+            204,
+            204,
+            0
+          ],
+          [
+            204,
+            204,
+            0
+          ],
+          [
+            208,
+            208,
+            0
+          ],
+          [
+            200,
+            200,
+            0
+          ]
+        ]
+      },
+      "manualTimes": [
+        208,
+        208
+      ],
+      "articleTimes": [
+        204,
+        204
+      ]
+    }
+  ],
+  "blogDelta": [
+    0,
+    0
+  ]
+}

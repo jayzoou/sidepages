@@ -28,7 +28,13 @@ export function source(zh: boolean): Record<Chapter, string> {
   const pick = (en: string, cn: string) => (zh ? cn : en)
   const h = (en: string, cn: string) => '\n\n## ' + pick(en, cn) + '\n\n'
   const install = fence('sh', 'npm install -D sidepages')
-  const build = fence('sh', 'npx vite build\nnpx vite preview')
+  const build =
+    fence('sh', 'npx vite') +
+    pick(
+      'Open `/help/`, change the heading, refresh and stop the server. Then run the production preview.',
+      '打开 `/help/`，修改标题并刷新，停止开发服务后再构建并预览。',
+    ) +
+    fence('sh', 'npx vite build\nnpx vite preview')
   const adapter = (kind: 'react' | 'vue') => {
     const blocks = between(readme, '<!-- sidepages:' + kind + ' -->', '<!-- /sidepages -->').split(
       /\n\n(?=```(?:tsx|vue)\n)/,
@@ -91,6 +97,8 @@ export function source(zh: boolean): Record<Chapter, string> {
         'Add one static page to a Vite application without changing your router or SPA entry point.',
         '为已有 Vite 应用添加一个静态页面，保留 Router 和 SPA 入口。',
       ) +
+      ' ' +
+      makeLink('choosing', pick('Check whether it fits your project.', '了解适用场景。')) +
       h('Prerequisites', '准备项目') +
       pick(
         'Use an ESM Vite app with Node.js ≥ 22.12, Vite `^8.4.4` and your framework’s official Vite plugin.',
@@ -116,6 +124,34 @@ export function source(zh: boolean): Record<Chapter, string> {
         'Visit `/help/` and an existing client route. The HTML lives at `dist/help/index.html`. Check the routing map in `dist/sidepages.json` before deploying.',
         '访问 `/help/` 和现有客户端路由。生成的页面位于 `dist/help/index.html`。部署前检查 `dist/sidepages.json` 中的路由映射。',
       ),
+    choosing:
+      pick(
+        'Start with what the server must return on a direct visit.',
+        '先确定用户直接打开网址时需要收到什么内容。',
+      ) +
+      h('Add a few public pages', '在应用旁增加公开页面') +
+      pick(
+        'Keep the SPA for the dashboard. Generate help or legal pages during the same build. Use normal links across that boundary. See ',
+        '控制台继续走 SPA，帮助和条款页随同一次构建输出 HTML。用普通链接跨页面跳转。参考',
+      ) +
+      makeLink('routing', pick('routing and fallback', '路由与回退')) +
+      h('Publish a standalone blog', '发布独立博客') +
+      pick(
+        'Choose static mode if every URL is known at build time. Hydrate only interactive pages. Try the ',
+        '所有网址都能在构建时确定时，可使用纯静态模式，只为有交互的页面开启水合。试试',
+      ) +
+      makeLink('blog', pick('blog tutorial', '博客教程')) +
+      h('When another tool fits better', '需要其他工具的场景') +
+      pick(
+        '- Existing Router loaders must produce HTML automatically? Choose a router-aware prerenderer.\n- Need fresh data or personalization per request? Choose a runtime SSR framework.\n- Want built-in themes, search and content editing? Consider a documentation platform.',
+        '- 需要自动执行已有 Router 的 loader 并输出 HTML 时，选择适配该路由的预渲染方案。\n- 每次请求都依赖最新数据或用户身份时，选择运行时 SSR 框架。\n- 需要内置主题、搜索与内容编辑时，优先考虑文档平台。',
+      ) +
+      h('Edit a working example locally', '在本地编辑示例') +
+      pick(
+        'Clone the tagged examples with their lockfile. Choose `npm run dev` for React or `npm run dev:vue` for Vue. Open `/help/`, edit the heading in `examples/react-hybrid/src/static-pages/help.tsx` or `examples/vue-hybrid/src/static-pages/help/index.vue`, then reload. Stop the server, run `npm run build:examples` and inspect the corresponding `dist/help/index.html`.',
+        '按标签下载带锁文件的示例。React 使用 `npm run dev`，Vue 使用 `npm run dev:vue`。打开 `/help/`，修改 `examples/react-hybrid/src/static-pages/help.tsx` 或 `examples/vue-hybrid/src/static-pages/help/index.vue` 的标题并刷新。停止服务后运行 `npm run build:examples`，查看对应示例的 `dist/help/index.html`。',
+      ) +
+      fence('sh', 'git clone --depth 1 --branch ' + tag + ' ' + repo + '.git\ncd sidepages\nnpm ci'),
     react: adapter('react'),
     vue: adapter('vue'),
     configuration:
@@ -133,7 +169,19 @@ export function source(zh: boolean): Record<Chapter, string> {
         '纯静态模式至少需要一个页面。请省略 spa 和 staticScopes。',
       ) +
       h('Page directory', '页面目录') +
-      configNotes,
+      configNotes +
+      h('Add MDX', '使用 MDX') +
+      pick(
+        'Install the optional compiler in your app and enable MDX on the React or Vue adapter.',
+        '在应用中安装可选的编译器，然后在 React 或 Vue 适配器中启用 MDX。',
+      ) +
+      fence('sh', 'npm install -D @mdx-js/rollup@^3.1.0') +
+      fence('ts', 'pages({ mdx: true })') +
+      pick(
+        "If your Vite config already compiles MDX, keep that plugin and use `mdx: 'external'`. See the ",
+        "如果项目的 Vite 配置已有 MDX 编译插件，保留原插件并设置 `mdx: 'external'`。详见",
+      ) +
+      makeLink('api', pick('MDX options', 'MDX 选项')),
     routing:
       pick(
         'Use the router for views inside your app. Use normal document links to cross into static pages.',
