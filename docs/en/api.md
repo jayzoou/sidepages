@@ -1,78 +1,178 @@
-# SidePages 1.1 API
+# SidePages 1.1 API reference
 
-[简体中文](../zh-CN/api.md) · [Home](../../README.md)
+[简体中文](../zh-CN/api.md) · [Quick start](../../README.md)
 
-1.x keeps these ESM imports, types, defaults and manifest version compatible. Internal modules, virtual IDs, file hashes, diagnostic events and exact error wording are private. Use one adapter per app. There is no root export.
-
-## Plugin
+`pages()` keeps your SPA and scans `src/static-pages/`. A `help.tsx` or `help.vue` file produces `dist/help/index.html` at `/help/` with zero application JS by default.
 
 ```ts
-import pages, { type Options, type PageHead, type HeadOnly, type PageData, type StaticPath } from 'sidepages/react'
-// For Vue, import from sidepages/vue instead.
-import type { Plugin } from 'vite'
+import react from '@vitejs/plugin-react'
+import pages from 'sidepages/react'
 
-const options: Options = {
-  mode: 'hybrid',
-  dir: 'src/static-pages',
-  spa: { scope: '/' },
-  staticScopes: [],
-  hydrate: false,
+export default {
+  plugins: [react(), pages()],
 }
-const plugin: Plugin = pages(options)
 ```
 
-Both adapters export `pages(options?: Options): Plugin`. Register it once after the official framework plugin. The example shows hybrid defaults.
+For Vue, use `sidepages/vue` and `[vue(), pages()]`. Both adapters default-export `pages(options?: Options): Plugin`. Register it once after your framework plugin. Existing router views stay client-rendered.
 
-| Option | Contract |
+## Common options
+
+Replace `pages()` above. Combine options in one object.
+
+| Goal | Configuration |
 | --- | --- |
-| mode | `'hybrid'` keeps the SPA. `'static'` requires at least one output page and omits spa and staticScopes. |
-| dir | Child directory of the Vite root. Scans .tsx and .jsx for React or .vue for Vue. |
-| spa | `{ scope: string }` matches whole segments. Non-root scopes cannot overlap pages or static scopes. Set the router base separately. |
-| staticScopes | `string[]` of prefixes where missing pages return 404. |
-| hydrate | `false` or [] disables hydration. `true` selects all ordinary pages. A string array selects exact generated URLs without base, query or fragment. |
+| Scan another directory | `pages({ dir: 'pages' })` |
+| Hydrate an existing calculator | `pages({ hydrate: ['/calculator/'] })` |
+| Return 404 for missing help articles | `pages({ staticScopes: ['/help/'] })` |
+| Limit SPA fallback to the app | `pages({ spa: { scope: '/app/' } })` |
+| Include MDX (requires a compiler) | `pages({ mdx: true })` |
+| Build without an SPA | `pages({ mode: 'static' })` |
 
-Use an absolute Vite base like /site/. Page paths start and end with a slash. Dynamic values are normalized to NFC and encoded per segment. Copy encoded paths from the manifest. Keep SPA scopes off /api/, /assets/ and Vite internals. Generated pages take precedence over the root SPA. Root 404 is a separate error document.
+`mode` defaults to `'hybrid'`. With `'static'`, generate at least one page and omit `spa` and `staticScopes`. Hydration still works. A custom `dir` replaces the default directory and must be a child of the Vite root.
 
-## Page data
+## Routing and 404s
+
+Assume `/help/` is the only generated page. Compare direct visits with three configurations.
+
+- **Default** · `spa.scope` is `'/'` and `staticScopes` is `[]`. Unknown HTML paths load the SPA.
+- **Help** · `staticScopes: ['/help/']` returns 404 for missing help articles.
+- **App** · `spa: { scope: '/app/' }` limits SPA fallback to `/app/` and its children.
+
+| Path | Default | Help | App |
+| --- | --- | --- | --- |
+| `/help/` | HTML | HTML | HTML |
+| `/help/missing/` | SPA | 404 | 404 |
+| `/dashboard` | SPA | SPA | 404 |
+| `/app/dashboard` | SPA | SPA | SPA |
+
+Generated pages win. Scopes match whole segments. Keep non-root SPA scopes clear of static pages, static scopes, `/api/`, `/assets/` and Vite internals. Set your router base separately. Use plain `<a>` links to visit static pages and configure [production rewrites](deployment.md).
+
+## Page hydration
+
+Hydration makes the entire HTML page interactive. `hydrate` defaults to `false`. Use `[]` to disable it, `true` for all ordinary pages or `string[]` for exact generated URLs. The SPA and standalone `404.html` never hydrate.
+
+[Create the calculator page](guide.md#hydration) first. This configuration also returns 404 for missing help articles.
 
 ```ts
-interface PageHead {
-  title?: string
-  description?: string
-  canonical?: string
-}
-interface HeadOnly {
-  head: PageHead
-  props?: never
-}
-interface PageData<Props extends object = Record<string, unknown>> {
-  props: Props
-  head?: PageHead
-}
-interface StaticPath<Props extends object = Record<string, unknown>> extends PageData<Props> {
-  params: Record<string, string>
-}
+pages({
+  staticScopes: ['/help/'],
+  hydrate: ['/calculator/'],
+})
 ```
 
-A fixed page can have a sibling .data.ts exporting `load(): PageData | HeadOnly`. Dynamic pages require `getStaticPaths(): StaticPath[]`. Both allow promises, run once per module per build and time out after 30 seconds. Supply one raw string per parameter. Only props reach the component. Hydrated props must be public and JSON-safe.
+With Vite `base: '/site/'`, visitors open `/site/calculator/` but the option is still `'/calculator/'`.
+
+- Copy a path from `pages` in `dist/sidepages.json`. Keep the trailing slash and omit base, query and fragment. `'/calculator'` or a missing page fails the build.
+- Use an expanded URL like `'/blog/first/'`. Template paths like `'/blog/[slug]/'` and wildcards cannot select multiple pages.
+- SPA state, plugins and the router are separate. All hydrated props are public and must round-trip through JSON.
+
+## Pages and data
+
+Default-export components from the page directory. React scans `.tsx` and `.jsx`, Vue scans `.vue`.
+
+| File | Purpose |
+| --- | --- |
+| `help.tsx` | Generates `/help/` |
+| `help.data.ts` | Optional, exports `load()` |
+| `blog/[slug].tsx` | Generates a page per slug |
+| `blog/[slug].data.ts` | Required, exports `getStaticPaths()` |
+| `404.tsx` | Generates the error document `404.html` |
 
 ```ts
 // src/static-pages/help.data.ts
-import type { HeadOnly } from 'sidepages/react'
-export function load(): HeadOnly {
+export function load() {
   return { head: { title: 'Help Center' } }
 }
 ```
 
+```ts
+// src/static-pages/blog/[slug].data.ts
+export function getStaticPaths() {
+  return [{
+    params: { slug: 'first' },
+    props: { title: 'First post' },
+  }]
+}
+```
+
+The second example generates `/blog/first/`. Each `params` value is a raw, nonempty path segment. The component receives only `props`, here `{ title: 'First post' }`. Both functions may return promises, run once per module per build and time out after 30 seconds.
+
+| Return type | Fields |
+| --- | --- |
+| `load()` → `PageData<Props>` or `HeadOnly` | `{ props, head? }` or `{ head }` |
+| `getStaticPaths()` → `StaticPath<Props>[]` | Each item is `{ params, props, head? }` |
+
+`Props` is an object and `params` is a `Record<string, string>`. Data module `head` values override page metadata field by field.
+
+## Document and metadata
+
+Set the site language with `pages({ document: { lang: 'en' } })`. `document` also accepts `viewport` and `icon` strings. Component tags take priority. Use `head` for per-page metadata.
+
+```ts
+interface PageHead {
+  lang?: string
+  robots?: string
+  title?: string
+  description?: string
+  canonical?: string
+}
+```
+
+Use HTTP(S) URLs or root paths including the deployment base for `icon` and `canonical`, e.g. `/site/icon.svg`. Avoid declaring a tag in both the component and configuration during hydration.
+
+## MDX and layouts
+
+`mdx` defaults to `false`. Run `npm install -D @mdx-js/rollup@^3.1.0` and use `pages({ mdx: true })` to map `src/static-pages/faq.mdx` to `/faq/`. Compile only trusted sources. With an existing MDX plugin, use `mdx: 'external'`. External Vue compilers need `jsxImportSource: 'vue'`.
+
+Directory options also apply to framework components.
+
+| Option | Behavior |
+| --- | --- |
+| `indexNames` | Readonly array of filename stems for directory indexes. Defaults to `index`, plus `Index` for MDX. A custom list applies to all types |
+| `wrap` | Module path relative to Vite root. Default-export a `({ path, Page }) => Component` factory |
+| `resolvePage({ path, source })` | Runs synchronously once per template. Return `{ head?, wrap? }` to override, `undefined` for defaults or `false` to skip |
+
+`source` is relative to Vite root. `path` omits base and uses `/404.html` for the error page. Dynamic callbacks and wrappers receive paths like `/blog/[slug]/`. Use `getStaticPaths()` for per-URL data.
+
+## Explicit entries
+
+Use `entries` instead of scanning to serve the existing Help component at `/support/`. For Vue, change the extension to `.vue`.
+
+```ts
+pages({
+  entries: () => [{
+    path: '/support/',
+    source: 'src/static-pages/help.tsx',
+  }],
+})
+```
+
+`entries()` returns `readonly PageEntry[]` or a promise. It runs once per build and again on file additions or removals in dev. Each entry has `path`, `source` and optional `wrap` and `head`. Use canonical encoded paths with leading and trailing slashes, omitting base, query and fragment. Resolve `source` and `wrap` relative to Vite root.
+
+`entries` supports `mdx` and excludes top-level `dir`, `indexNames`, `wrap` and `resolvePage`. Use directory scanning for data files, dynamic templates and the special 404.
+
+## Build reports and caching
+
+`onPagesResolved(pages)` receives `readonly ResolvedPage[]` at build time and may return a promise. Each row has `path`, `source`, HTML `output`, hydration `entry`, direct static `imports`, statically reachable `chunks` containing the source and ordered `css`. Output paths are relative to `outDir`. Without hydration, `entry` is `null` and both JS lists are empty. Reports stay separate from the deployment manifest.
+
+| Option | Default and usage |
+| --- | --- |
+| `mdxCache` | `true`, caches the built-in MDX compiler output during builds |
+| `renderCache` | Off. For deterministic pages set a nonempty version key like `'content-v1'`. Bump it when external inputs change |
+| `renderBatchSize` | Automatic. Set a positive integer for pages per batch or `false` to disable render workers and Vue compiler isolation |
+
+See [advanced build settings](guide.md#build-options).
+
 ## Deployment
 
 ```ts
-import { staticHandler, apacheRules, type Manifest, type ReadAsset } from 'sidepages/deploy'
+import {
+  staticHandler,
+  apacheRules,
+} from 'sidepages/deploy'
 ```
 
-- `staticHandler(site: Manifest, read: ReadAsset)` returns a reusable `(request: Request) => Promise<Response | null>`. Null delegates to the host. Missing declared pages throw.
-- `ReadAsset` is `(file: string) => Response | null | Promise<Response | null>`. Use exact output paths and return null for missing files.
-- `apacheRules(site: Manifest): string` produces Apache 2.4 directory rules for simple ASCII bases and fallback paths. It writes no files.
+`Manifest` describes `dist/sidepages.json`. Deploy a trusted manifest and public files from the same build. Use an absolute Vite `base` like `/` or `/site/`. Keys in `pages` omit base. Values are decoded relative output paths.
 
 ```ts
 interface Manifest {
@@ -85,51 +185,12 @@ interface Manifest {
 }
 ```
 
-Use only trusted build manifests. URL keys exclude base. Output filenames are decoded relative paths without a leading slash. Serve only public files and configure MIME types, proxies and caching on the host.
+- `staticHandler(site: Manifest, read: ReadAsset)` returns `(request: Request) => Promise<Response | null>`. Null delegates to the host. Missing declared pages throw.
+- `ReadAsset` takes an exact filename (`file: string`) and returns a `Response` with the right MIME type or `null` for a missing file. Promises are supported.
+- `apacheRules(site: Manifest): string` generates Apache 2.4 directory rules for simple ASCII bases and fallback paths. The caller writes the file.
 
-## Added in 1.1.0
+## Imports and compatibility
 
-For 1.0.1, use the API above.
+Use ESM. Both `sidepages/react` and `sidepages/vue` export the types `Options`, `PageHead`, `PageData`, `HeadOnly`, `StaticPath`, `PageEntry` and `ResolvedPage`. Import `Manifest` and `ReadAsset` from `sidepages/deploy`.
 
-### MDX directories
-
-Install `@mdx-js/rollup@^3.1.0` as a dev dependency and register this after the React or Vue plugin.
-
-```ts
-pages({ mode: 'static', dir: 'pages', mdx: true })
-```
-
-This maps `pages/Index.mdx` to the home page and `pages/help.mdx` to `/help/`. Only compile trusted source files. Other projects need no MDX dependency. If a plugin already compiles MDX, use `mdx: 'external'` to keep its remark, rehype and component settings. External Vue compilers need `jsxImportSource: 'vue'`. Enable only one compiler.
-
-- Framework files still work alongside MDX. MDX recognizes index and Index by default, other files recognize index. Set `indexNames` to override the stems for all types. Output conflicts fail the build.
-- Set `wrap` to a root-relative factory. Synchronous `resolvePage({ path, source })` can return `{ wrap, head }`, undefined or false to skip. Paths omit base, sources are root-relative and 404 uses /404.html. Both the callback and factory receive the template path for dynamic pages, e.g. `/posts/[slug]/`. Supply per-URL props and overriding head fields in the data module.
-- Explicit entries support the mdx compiler setting. The directory options dir, wrap, indexNames and resolvePage cannot be combined with entries.
-
-### Explicit entries and asset reports
-
-```ts
-pages({
-  mode: 'static',
-  mdx: true,
-  document: { lang: 'en', viewport: 'width=device-width, initial-scale=1' },
-  entries: () => [
-    { path: '/', source: 'pages/Index.mdx', wrap: 'src/site.tsx', head: { lang: 'zh-CN', robots: 'noindex' } },
-  ],
-  hydrate: ['/'],
-  onPagesResolved(rows) { console.table(rows) },
-})
-```
-
-- Both adapters export `PageEntry` and `ResolvedPage`. Choose either `dir` or `entries()`. Return a readonly array or a promise. Enumeration runs once per build and refreshes on file additions and removals in dev.
-- Use canonical encoded paths with leading and trailing slashes. Omit base, query and hash. Resolve `source` and optional `wrap` relative to Vite root. Default-export a component and a `({ path, Page }) => Component` factory respectively. Keep file discovery for data companions, dynamic templates and the special 404.
-- `document` sets lang, viewport and icon defaults. Use an HTTP(S) icon or a root path including base. Component icons and viewport take priority. Set lang and robots in page head. Avoid competing declarations of a single tag during hydration.
-- Builds await the optional `onPagesResolved` callback. Each readonly record includes path, root-relative source, HTML output, hydration entry, direct static imports, statically reachable chunks containing the source, and ordered css. Output names are relative to outDir. Unhydrated pages have a null entry and empty JS lists. The deployment manifest stays unchanged.
-
-### Build cache and memory
-
-- Builds with `mdx: true` cache the built-in transform and source map by default. Set `mdxCache: false` to opt out. Dev servers and `mdx: 'external'` bypass this cache. Imports and downstream plugins still run on a hit.
-- Keep Vite's `cacheDir/sidepages` private to trusted builds. Each project, adapter and target (client, SSR or render) has a separate snapshot. Keys include module ID, source, compiler metadata, lockfile, Node and mode. Snapshots are capped at 32 MiB, skipping records above 1 MiB. Cold writes cost time. Unavailable or corrupt entries fall back to compilation. Clear this cache after patching dependencies without changing versions or the lockfile.
-- For deterministic pages only, opt in with `renderCache: 'content-v1'`. Builds reuse rendered markup by URL, source, base, hydration, cloneable props and emitted SSR code including evaluated static and lazy imports. Loaders, compilation, head, assets, manifest and HTML output still run. Bump the key when environment, files, remote data or external dependencies change. Leave it off for clocks, randomness or render side effects.
-- Automatic workers start at 2,500 pending pages. Shared graphs use batches of 1,250, standalone entries 2,500 and reused standalone templates start at 5,000 with batches of 5,000. Up to two batches overlap with at least four available CPUs and no data modules. Set `renderBatchSize: 1000` for serial batches or `false` for main-thread globals or custom loaders. Props with functions or accessors bypass page caching and keep the build on the main thread. Batching does not cap compiler or output memory.
-- Vue builds with at least 2,500 templates isolate SSR compilation in a child process when using a Vite config file, no inline plugins, transferable options and no MDX. Other builds compile in process. A private temporary file trades disk I/O and startup time for memory reclamation. Set `renderBatchSize: false` to disable both compiler and worker isolation for process-local plugins or restricted environments.
-- Static Vue rebuilds with `renderCache`, a manifest and no hydration may scan at `buildEnd` to overlap isolated compilation with output cleanup. Generate sources earlier or disable isolation. This excludes `entries` and `resolvePage`.
+1.x preserves public imports, types, defaults and manifest version. There is no root `sidepages` export. Internal modules, virtual IDs, hashes, diagnostics and error wording are private.

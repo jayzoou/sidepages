@@ -2,14 +2,29 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import ts from 'typescript'
+
+function fields(text, name) {
+  const source = ts.createSourceFile('api.ts', text, ts.ScriptTarget.Latest)
+  const declaration = source.statements.find((s) => ts.isInterfaceDeclaration(s) && s.name.text === name)
+  assert.ok(declaration, 'Missing interface ' + name)
+  return declaration.members.map((member) => member.name.getText(source)).sort()
+}
 
 // Run only the documented source blocks in a fresh directory under the consumer.
 export async function quickstart(app, framework) {
   const base = join(app, 'node_modules/sidepages')
+  const options = fields(await readFile(join(base, 'dist/core/routes.d.ts'), 'utf8'), 'Options')
+  const head = fields(await readFile(join(base, 'dist/core/data.d.ts'), 'utf8'), 'PageHead')
   for (const locale of ['en', 'zh-CN']) {
     const zh = locale === 'zh-CN'
     const readme = await readFile(join(base, zh ? 'docs/zh-CN/quick-start.md' : 'README.md'), 'utf8')
     const guide = await readFile(join(base, 'docs', locale, 'guide.md'), 'utf8')
+    const api = await readFile(join(base, 'docs', locale, 'api.md'), 'utf8')
+    for (const key of options) assert.ok(api.includes('`' + key), locale + ' missing option ' + key)
+    const headBlock = api.match(/interface PageHead \{[^}]+\}/)?.[0]
+    assert.ok(headBlock, locale)
+    assert.deepEqual(fields(headBlock, 'PageHead'), head, locale + ' PageHead')
     assert.match(readme, /^npm install -D sidepages$/m, locale)
     assert.doesNotMatch(readme, /\.tgz\b/, locale)
     assert.match(guide, /^npm install -D sidepages$/m, locale)
@@ -40,6 +55,7 @@ export async function quickstart(app, framework) {
     }
     assert.doesNotMatch(readme, /tree\/(HEAD|v1\.0\.1)\//)
     assert.match(readme, /MDX.*SidePages 1\.1/)
+    assert.ok(readme.includes('pages({ mdx: true })') && readme.includes('src/static-pages/faq.mdx'))
     assert.doesNotMatch(guide, /sidepages-1\.0\.1\.tgz/)
     assert.match(readme, /^npx vite$/m)
     assert.ok(readme.includes('dist/help/index.html') && readme.includes('dist/sidepages.json'))

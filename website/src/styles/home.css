@@ -74,7 +74,7 @@
 .metrics,
 .metrics a,
 .learn,
-.sample > div,
+.filename,
 .proof-bar,
 .built {
   display: flex;
@@ -139,16 +139,23 @@
 .proof {
   padding: 84px 0;
 }
-.steps,
+.feature,
 .built {
   border-block: 1px solid var(--line);
 }
 .steps {
   display: grid;
-  grid-template-columns: 1fr 1.14fr;
+  grid-template-columns: 1fr minmax(0, 1.14fr);
   align-items: center;
   gap: 9%;
   padding: 74px 0;
+}
+.steps code {
+  overflow-wrap: anywhere;
+}
+.steps p code {
+  font-size: 0.91em;
+  color: var(--ink);
 }
 .steps p,
 .proof p {
@@ -170,6 +177,7 @@
   padding: 18px 24px;
   overflow: auto;
   line-height: 1.7;
+  white-space: pre-wrap;
 }
 .sample b {
   color: #fd996f;
@@ -178,13 +186,44 @@
 .sample i {
   color: #bcd9cb;
   font-style: normal;
+  white-space: nowrap;
 }
-.sample > div {
-  padding: 12px 24px;
+.filename {
+  padding: 9px 24px;
+  min-height: 44px;
   background: #282a30;
   gap: 8px;
   color: #d0d2d9;
   font: 13px var(--mono);
+}
+.sample [role='radiogroup'] {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.sample label {
+  position: relative;
+  padding: 7px 10px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.sample label:has(:checked) {
+  background: #444b57;
+  color: #fff;
+}
+.sample input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.sample label:has(:focus-visible) {
+  outline: 2px solid #ff996c;
+}
+.sample:has([value='vue']:checked) .sample-react,
+.sample:has([value='react']:checked) .sample-vue {
+  display: none;
 }
 .proof-bar {
   max-width: 820px;
@@ -270,9 +309,6 @@
   .steps {
     grid-template-columns: 1fr;
   }
-  .steps > div {
-    min-width: 0;
-  }
   .feature,
   .proof,
   .steps {
@@ -297,6 +333,7 @@
     width: 100%;
     max-width: 480px;
     margin: auto;
+    text-wrap: balance;
   }
   .actions {
     justify-content: center;
@@ -308,6 +345,7 @@
   }
   .metrics {
     padding: 22px 0;
+    align-items: start;
   }
   .metrics a {
     flex-direction: column;
@@ -315,7 +353,8 @@
     gap: 4px;
   }
   .metrics small {
-    display: none;
+    font-size: 10px;
+    text-wrap: balance;
   }
   .metrics strong {
     font-size: clamp(20px, 4.9vw, 28px);
@@ -326,6 +365,13 @@
   .sample pre {
     font-size: 12px;
     padding: 15px;
+  }
+  .filename {
+    font-size: 12px;
+    padding-inline: 15px;
+  }
+  .sample label {
+    padding-inline: 7px;
   }
 }
 @media (max-width: 540px) {

@@ -11,6 +11,12 @@ export default function Docs({ zh, slug, html, toc }: Article) {
     [zh ? '参考' : 'Reference', 9, chapters.length],
   ] as const
   const title = chapterTitle(zh, slug)
+  const contentsLabel = zh ? '本页内容' : 'On this page'
+  const contents = toc.map(({ id, text }) => (
+    <a href={'#' + id} key={id}>
+      {text}
+    </a>
+  ))
   const index = chapters.findIndex((c) => c[0] === slug)
   const prev = chapters[index - 1],
     next = chapters[index + 1]
@@ -62,6 +68,14 @@ export default function Docs({ zh, slug, html, toc }: Article) {
             {zh ? '文档' : 'Docs'} / {tag}
           </div>
           <h1>{title}</h1>
+          {toc.length > 4 && (
+            <details className="page-index">
+              <summary>
+                {contentsLabel} <ChevronDown size={16} />
+              </summary>
+              <nav aria-label={contentsLabel}>{contents}</nav>
+            </details>
+          )}
           <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />
           <nav className="pager">
             {prev && (
@@ -79,12 +93,8 @@ export default function Docs({ zh, slug, html, toc }: Article) {
           </nav>
         </article>
         <aside className="toc">
-          <strong>{zh ? '本页内容' : 'On this page'}</strong>
-          {toc.map(({ id, text }) => (
-            <a href={'#' + id} key={id}>
-              {text}
-            </a>
-          ))}
+          <strong>{contentsLabel}</strong>
+          {contents}
         </aside>
       </div>
     </Layout>

@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import { chromium, firefox, webkit } from 'playwright-core'
 import { target, publishedManifest } from './target.mjs'
 
-const release = JSON.parse(readFileSync('../docs/results/release-1.1.json'))
+const release = JSON.parse(readFileSync('../docs/results/release-1.1.1.json'))
+const benchmark = JSON.parse(readFileSync('../docs/results/release-1.1.json'))
 const readSamples = (file) =>
   readFileSync('../docs/results/' + file, 'utf8')
     .trim()
@@ -18,9 +19,10 @@ function medianTime(rows) {
 }
 const expected = [
   'sidepages@' + release.version,
+  'SidePages ' + benchmark.version,
   (release.size / 1024).toFixed(1) + ' KiB',
-  ...release.scripts.flatMap((r) => [r.spaDelta + ' B', r.calcDelta + ' B']),
-  ...release.paint.flatMap((r) => [r.manualTimes.join(' / ') + ' ms', r.articleTimes.join(' / ') + ' ms']),
+  ...benchmark.scripts.flatMap((r) => [r.spaDelta + ' B', r.calcDelta + ' B']),
+  ...benchmark.paint.flatMap((r) => [r.manualTimes.join(' / ') + ' ms', r.articleTimes.join(' / ') + ' ms']),
   ...['react', 'vue'].flatMap((fw) =>
     ['dynamic', 'individual'].map((kind) =>
       medianTime(
@@ -107,6 +109,13 @@ try {
           .href,
       )
       if (path === '/' || path === '/zh/') {
+        const readme = readFileSync(zh ? '../docs/zh-CN/quick-start.md' : '../README.md', 'utf8')
+        for (const framework of ['react', 'vue']) {
+          const blocks = await p.locator('.sample-' + framework + ' pre code').allTextContents()
+          assert.equal(blocks.length, 2)
+          for (const block of blocks)
+            assert.ok(readme.includes(block), framework + ' sample differs from README')
+        }
         const times = await p.locator('.proof-bar strong').allTextContents()
         assert.deepEqual(
           times,
@@ -118,6 +127,23 @@ try {
             ),
           ),
         )
+      }
+      if (path.endsWith('/docs/getting-started/')) {
+        const quickStart = await p.locator('.prose').textContent()
+        for (const item of [
+          'sidepages/react',
+          'sidepages/vue',
+          'help.tsx',
+          'help.vue',
+          'dist/help/index.html',
+        ])
+          assert.ok(quickStart.includes(item), path + ' missing ' + item)
+      }
+      if (path.endsWith('/docs/api/')) {
+        const overflow = await p
+          .locator('.prose pre')
+          .evaluateAll((blocks) => blocks.some((block) => block.scrollWidth > block.clientWidth))
+        assert.equal(overflow, false, path + ' code overflow at ' + width)
       }
       if (path.endsWith('/benchmarks/')) {
         await p.locator('.bench summary').click()
@@ -156,6 +182,11 @@ try {
   }
   const p = await open(390, false)
   await visit(p, '')
+  for (const framework of ['vue', 'react']) {
+    await p.locator('.sample input[value="' + framework + '"]').check()
+    assert.ok(await p.locator('.sample-' + framework).isVisible())
+    assert.equal(await p.locator('.sample pre:visible').count(), 2)
+  }
   await click(p, '[data-lang]', 'zh/')
   await click(p, '[data-lang]', '')
   await click(p, '.hero .button', 'docs/getting-started/')
@@ -169,6 +200,9 @@ try {
   await output(p, '$36')
   await visit(p, 'zh/blog/')
   await click(p, 'a[href*="one-template-many-posts"]', 'zh/blog/one-template-many-posts/')
+  await visit(p, 'zh/docs/api/')
+  await p.locator('.page-index summary').click()
+  await click(p, '.page-index a[href="#part-2"]', 'zh/docs/api/#part-2')
   await p.setViewportSize({ width: 1280, height: 840 })
   await visit(p, 'docs/api/')
   await click(p, '.toc a[href="#part-2"]', 'docs/api/#part-2')

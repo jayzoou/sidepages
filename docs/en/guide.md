@@ -18,15 +18,44 @@ Try the counter and lazy settings route under `/dashboard`, open `/help/` with J
 
 ## Choose page URLs
 
-Put default-exported React components (.tsx or .jsx) or Vue single-file components (.vue) under `src/static-pages/`. Map `index.tsx` to the directory root, `about.tsx` to `/about/` and root `404.tsx` to the error document. Keep shared components outside the directory. Dot and underscore prefixes, test and data files are ignored.
+`pages()` keeps your SPA and scans `src/static-pages/` for default-exported React components (`.tsx`, `.jsx`) or Vue files (`.vue`). Use `pages({ dir: 'pages' })` to scan `pages/` under the Vite root instead.
 
-- In hybrid mode, keep your SPA's original index.html. An ordinary `<a href="/help/">` loads the new document. Client-side router links can intercept navigation. Include `import.meta.env.BASE_URL` for subdirectory deployments.
-- Use `pages({ staticScopes: ['/help/'] })` to return 404 for missing help pages. Otherwise a root SPA handles unknown HTML navigations. Use `pages({ spa: { scope: '/app/' } })` to confine the SPA and configure your router accordingly.
-- Use a standard Vite app build and absolute path base. Custom multi-entry builds, library mode, build watch, automatic prerendering of existing router routes and image processing are outside 1.x.
+| File | URL |
+| --- | --- |
+| `help.tsx` | `/help/` |
+| `help/index.tsx` | Also `/help/`. Choose one |
+| `blog/[slug].tsx` | Listed by the sibling `.data.ts`, e.g. `/blog/first/` |
+| `404.tsx` | Error document at `/404.html` |
+
+Dot and underscore prefixes, tests and data files are ignored. Keep shared components outside the directory. Use a standard Vite app build and an absolute base like `/` or `/site/`. Custom multi-entry builds, library mode, build watch and automatic prerendering of existing router views are unsupported.
+
+### Static mode
+
+```ts
+pages({ mode: 'static' })
+```
+
+Generate at least one page. No SPA entry or router is required. Omit `spa` and `staticScopes`. You can still hydrate individual pages.
+
+### Add MDX
+
+```sh
+npm install -D @mdx-js/rollup@^3.1.0
+```
+
+```ts
+pages({ mdx: true })
+```
+
+Add `src/static-pages/faq.mdx` with `# FAQ` and visit `/faq/`. Existing components still work. With an existing MDX compiler use `mdx: 'external'`. See the [API reference](api.md).
+
+<a id="hydration"></a>
 
 ## Hydrate a calculator
 
-Change the plugin call to `pages({ hydrate: ['/calculator/'] })`. Add the data file and **one** component.
+Add a calculator that shows ¥60 per month in the initial HTML and updates to ¥80 on click. Help still loads zero application JS.
+
+Create the data file and choose one framework for the component.
 
 ```ts
 // src/static-pages/calculator.data.ts
@@ -57,11 +86,18 @@ const count = ref(3)
 </template>
 ```
 
-The document contains HTML first. React uses hydrateRoot and Vue uses createSSRApp inside `#sidepages-root`. Keep the initial render identical. Move access to window and browser-only imports into useEffect or onMounted. SPA state, router and plugins are separate. Vue can ship distinct optimized runtimes for the SPA and hydration. Keep all built assets.
+### Enable interaction
 
-Use exact expanded URLs such as `/blog/first/`, including the trailing slash and excluding the base. Unknown targets fail the build. Selected URLs from one template share a client entry. The SPA and error document never hydrate. Static mode also supports hydration.
+Replace `pages()` in Vite with the following call, open `/calculator/` and click the button.
 
-**Every hydrated prop is public.** Use plain JSON data, convert dates to strings and keep secrets in loaders. Cycles, undefined, functions, BigInt, non-finite numbers, negative zero, sparse arrays and custom instances cannot round-trip. Keep data modules and Node code out of client imports.
+```ts
+pages({ hydrate: ['/calculator/'] })
+```
+
+- Choose a generated URL from `dist/sidepages.json`, with a trailing slash and no base, query or fragment. Unknown targets fail the build. Use `/blog/first/` for dynamic pages. Selected URLs from one template share a client entry.
+- React uses `hydrateRoot` and Vue uses `createSSRApp` to hydrate the whole page inside `#sidepages-root`. Keep the first render identical. SPA state, plugins and router are separate. Move browser-only code to `useEffect` or `onMounted`.
+- **Every hydrated prop is public**, including fields you never display. Use plain JSON data that round-trips losslessly. Convert dates to strings and keep secrets in loaders. Client code cannot import `.data.ts` or Node-only modules.
+- Vue may ship separate runtimes for the SPA and hydration. Deploy all of `dist/assets/`.
 
 <a id="blog"></a>
 
@@ -174,6 +210,11 @@ npm pack --pack-destination local-pack
 
 Replace `<version>` with the version printed by npm. In your app, run `npm install -D "/path/to/sidepages/local-pack/sidepages-<version>.tgz"` and follow the [quick start](../../README.md). Only your own framework and its official Vite plugin are needed.
 
-### MDX in 1.1.0
+<a id="build-options"></a>
 
-Run `npm run dev:mdx` or `npm run dev:vue-mdx` in the checkout. For your own project, see the [MDX options](api.md) before choosing a compiler.
+## Advanced build settings
+
+- **MDX cache.** The built-in compiler caches JS and source maps during builds. Import resolution and downstream plugins still run on hits. Dev servers and external compilers bypass this cache. Keep `cacheDir/sidepages` private to trusted builds. Snapshots are capped at 32 MiB, skipping records above 1 MiB. Clear caches after patching dependencies without changing versions or the lockfile.
+- **Page cache.** For deterministic pages opt in with `pages({ renderCache: 'content-v1' })`. Hits skip rendering only. Loaders, compilation, metadata, assets, HTML and manifest output still run. Bump the key when environment, dependencies, files or remote inputs change. Leave it off for clocks, randomness or render side effects.
+- **Batches.** Workers start at 2,500 pending pages. Set `renderBatchSize: 1000` for serial batches of 1,000. Props with functions or accessors force main-thread rendering and bypass caching for those pages. Batching does not cap compiler or output memory.
+- **Vue isolation.** From 2,500 templates, SSR compilation can run in a child process with a Vite config file, transferable settings, no inline plugins and no MDX. Cached static Vue directory rebuilds with a manifest and no hydration may scan at `buildEnd`. Generate sources beforehand. Set `renderBatchSize: false` to disable isolation and workers when plugins rely on process state or subprocesses are unavailable.

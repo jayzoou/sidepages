@@ -1,8 +1,9 @@
 import { ArrowUpRight, ArrowRight } from 'lucide-react'
 import { Layout, Intro, More } from './Layout'
-import { chapters, doc, href, repo, tag, version, type Locale } from '../site'
+import { chapters, doc, href, repo, tag, type Locale } from '../site'
 import { Demos } from './Demos'
 import { posts } from '../content/posts'
+import { benchmarkVersion } from '../content/results'
 import { Benchmarks } from './Benchmarks'
 import '../styles/sections.css'
 
@@ -22,8 +23,8 @@ const labels = {
   benchmarks: [
     'Benchmarks',
     '性能实测',
-    `How much JavaScript reaches the browser? How long does it take to generate 10,000 pages? Explore the ${version} release tests.`,
-    `浏览器实际下载多少 JavaScript？生成一万页需要多久？查看 ${version} 版本的实测数据。`,
+    `How much JavaScript reaches the browser? How long does it take to generate 10,000 pages? Explore the ${benchmarkVersion} release tests.`,
+    `浏览器实际下载多少 JavaScript？生成一万页需要多久？查看 ${benchmarkVersion} 版本的实测数据。`,
   ],
   playground: [
     'Try SidePages',

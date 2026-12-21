@@ -1,7 +1,7 @@
 {
   "name": "sidepages",
-  "version": "1.1.0",
-  "description": "Add static pages to an existing Vite SPA. Lightweight SSG for React and Vue with zero application JS by default and opt-in page hydration.",
+  "version": "1.1.1",
+  "description": "Add static pages to your React or Vue SPA in one Vite build. Keep your router. Zero application JS on static pages by default, with opt-in page hydration.",
   "type": "module",
   "license": "MIT",
   "engines": {

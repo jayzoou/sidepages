@@ -27,40 +27,39 @@ export function source(zh: boolean): Record<Chapter, string> {
     readme = zh ? readmeZH : readmeEN
   const pick = (en: string, cn: string) => (zh ? cn : en)
   const h = (en: string, cn: string) => '\n\n## ' + pick(en, cn) + '\n\n'
-  const install = fence('sh', 'npm install -D sidepages')
-  const build =
-    fence('sh', 'npx vite') +
+  const makeLink = (slug: Chapter, label: string) => '[' + label + '](' + doc(zh, slug) + ')'
+  const api = zh ? apiZH : apiEN
+  const install = between(readme, pick('## Quick start', '## 快速开始'), '### React')
+  const snippets = (kind: 'react' | 'vue') =>
+    between(readme, '<!-- sidepages:' + kind + ' -->', '<!-- /sidepages -->')
+  const check =
+    h('Build and preview', '构建和预览') +
+    fence('sh', 'npx vite build\nnpx vite preview') +
     pick(
-      'Open `/help/`, change the heading, refresh and stop the server. Then run the production preview.',
-      '打开 `/help/`，修改标题并刷新，停止开发服务后再构建并预览。',
+      'Open `/help/` with JavaScript off. The heading comes from `dist/help/index.html`. Re-enable JavaScript and refresh an existing SPA route.',
+      '禁用 JavaScript 后打开 `/help/`，标题来自 `dist/help/index.html`。重新启用脚本，再刷新已有的 SPA 路由。',
     ) +
-    fence('sh', 'npx vite build\nnpx vite preview')
+    '\n\n' +
+    pick(
+      'Use `<a href="/help/">` to leave the SPA. For subdirectories and production rewrites see ',
+      '从 SPA 用 `<a href="/help/">` 进入静态页。子目录部署和生产回退规则见',
+    ) +
+    makeLink('routing', pick('Routing and SPA', '路由与 SPA')) +
+    pick('.', '。')
   const adapter = (kind: 'react' | 'vue') => {
-    const blocks = between(readme, '<!-- sidepages:' + kind + ' -->', '<!-- /sidepages -->').split(
-      /\n\n(?=```(?:tsx|vue)\n)/,
-    )
-    if (blocks.length !== 2) throw Error('Expected two adapter snippets')
+    const [config, page] = snippets(kind).split(/\n\n(?=```(?:tsx|vue)\n)/)
+    if (!page) throw Error('Expected two adapter snippets')
     return (
       pick(
-        'Keep your existing SPA entry point. Install SidePages as a development dependency.',
-        '保留现有 SPA 入口。将 SidePages 安装为开发依赖。',
+        'Keep the SPA entry. Register `pages()` after the official plugin in your existing Vite config.',
+        '保留 SPA 入口和已有的 Vite 配置，在官方框架插件后注册 `pages()`。',
       ) +
-      install +
+      fence('sh', 'npm install -D sidepages') +
       h('Register the plugin', '注册插件') +
-      pick(
-        'Add `pages()` after the official framework plugin. Keep your other options.',
-        '将 `pages()` 放在官方框架插件后，保留原有配置。',
-      ) +
-      '\n\n' +
-      blocks[0] +
+      config +
       h('Create a page', '创建页面') +
-      blocks.slice(1).join('\n\n') +
-      h('Check the output', '检查产物') +
-      build +
-      pick(
-        'Open `/help/` with scripts disabled. Inspect `dist/help/index.html` and refresh an existing SPA route.',
-        '禁用脚本后打开 `/help/`，查看 `dist/help/index.html`，再刷新一个已有 SPA 路由。',
-      ) +
+      page +
+      check +
       '\n\n[' +
       pick('Full hybrid example', '完整混合站示例') +
       '](' +
@@ -72,12 +71,7 @@ export function source(zh: boolean): Record<Chapter, string> {
       '-hybrid)'
     )
   }
-  const makeLink = (slug: Chapter, label: string) => '[' + label + '](' + doc(zh, slug) + ')'
-  const configNotes = between(
-    guide,
-    zh ? '## 配置' : '## Choose page URLs',
-    zh ? '## 按页水合' : '## Hydrate a calculator',
-  )
+  const configNotes = between(guide, zh ? '## 配置' : '## Choose page URLs', '<a id="hydration"></a>')
   const hydration = between(
     guide,
     zh ? '## 按页水合' : '## Hydrate a calculator',
@@ -94,36 +88,23 @@ export function source(zh: boolean): Record<Chapter, string> {
   return {
     'getting-started':
       pick(
-        'Add one static page to a Vite application without changing your router or SPA entry point.',
-        '为已有 Vite 应用添加一个静态页面，保留 Router 和 SPA 入口。',
+        'Add `/help/` without changing the SPA entry or router. Existing router views stay client-rendered. ',
+        '保留 SPA 入口和路由，新增独立的 `/help/`。已有路由继续由客户端渲染。',
       ) +
-      ' ' +
-      makeLink('choosing', pick('Check whether it fits your project.', '了解适用场景。')) +
-      h('Prerequisites', '准备项目') +
-      pick(
-        'Use an ESM Vite app with Node.js ≥ 22.12, Vite `^8.4.4` and your framework’s official Vite plugin.',
-        '准备 ESM 格式的 Vite 项目，使用 Node.js ≥ 22.12、Vite `^8.4.4` 和对应的官方框架插件。',
-      ) +
+      makeLink('choosing', pick('When to use SidePages', '了解适用场景')) +
       h('Install', '安装') +
       install +
-      h('Choose your adapter', '选择适配器') +
-      '- ' +
-      makeLink('react', 'React 19 + React DOM 19') +
-      ' · `sidepages/react`\n- ' +
-      makeLink('vue', 'Vue ^3.5.0') +
-      ' · `sidepages/vue`\n\n' +
-      pick(
-        'Follow one of the guides above to add the plugin and a Help component. Starting without an app? Try the ',
-        '按上方任一指南添加插件和帮助页组件。没有现成应用？可以直接创建',
-      ) +
-      makeLink('blog', pick('static blog', '纯静态博客')) +
-      pick('.', '。') +
-      h('Build and preview', '构建和预览') +
-      build +
-      pick(
-        'Visit `/help/` and an existing client route. The HTML lives at `dist/help/index.html`. Check the routing map in `dist/sidepages.json` before deploying.',
-        '访问 `/help/` 和现有客户端路由。生成的页面位于 `dist/help/index.html`。部署前检查 `dist/sidepages.json` 中的路由映射。',
-      ),
+      h('React', 'React') +
+      snippets('react') +
+      h('Vue', 'Vue') +
+      snippets('vue') +
+      check +
+      '\n\n' +
+      makeLink('api', pick('Common options', '常用配置')) +
+      ' · ' +
+      makeLink('hydration', pick('Add interactivity', '为页面添加交互')) +
+      ' · ' +
+      makeLink('blog', pick('Build a standalone blog', '创建独立博客')),
     choosing:
       pick(
         'Start with what the server must return on a direct visit.',
@@ -155,54 +136,22 @@ export function source(zh: boolean): Record<Chapter, string> {
     react: adapter('react'),
     vue: adapter('vue'),
     configuration:
-      pick('The same options work with both adapters.', '两个适配器共用一组选项。') +
-      h('Hybrid mode', '混合模式') +
-      fence('ts', "pages({ staticScopes: ['/docs/'], hydrate: ['/calculator/'] })") +
-      pick(
-        'Use this when the calculator exists and unknown documentation URLs must return 404. By default pages() keeps your root SPA.',
-        '已有计算器页面、且希望文档目录下的未知 URL 返回 404 时使用该配置。默认 pages() 保留根 SPA。',
-      ) +
-      h('Static site', '纯静态站') +
-      fence('ts', "pages({ mode: 'static', dir: 'src/pages' })") +
-      pick(
-        'A static build needs at least one page. Omit spa and staticScopes.',
-        '纯静态模式至少需要一个页面。请省略 spa 和 staticScopes。',
-      ) +
       h('Page directory', '页面目录') +
-      configNotes +
-      h('Add MDX', '使用 MDX') +
-      pick(
-        'Install the optional compiler in your app and enable MDX on the React or Vue adapter.',
-        '在应用中安装可选的编译器，然后在 React 或 Vue 适配器中启用 MDX。',
-      ) +
-      fence('sh', 'npm install -D @mdx-js/rollup@^3.1.0') +
-      fence('ts', 'pages({ mdx: true })') +
-      pick(
-        "If your Vite config already compiles MDX, keep that plugin and use `mdx: 'external'`. See the ",
-        "如果项目的 Vite 配置已有 MDX 编译插件，保留原插件并设置 `mdx: 'external'`。详见",
-      ) +
-      makeLink('api', pick('MDX options', 'MDX 选项')),
+      configNotes.replace(/^### /gm, '## ') +
+      '\n\n' +
+      guide.split('<a id="build-options"></a>')[1].trim(),
     routing:
       pick(
-        'Use the router for views inside your app. Use normal document links to cross into static pages.',
-        'SPA 内部视图继续由 Router 切换。前往静态页时使用普通链接，加载新文档。',
-      ) +
-      h('Static wins', '静态页面优先') +
-      pick(
-        'With `pages()`, a generated page takes precedence over the root SPA. Unknown HTML paths fall back to the SPA unless a static scope reserves them.',
-        '使用 `pages()` 时，生成的静态页优先于根 SPA。未知 HTML 路径会回退至 SPA，静态专区除外。',
+        'Use the router inside your app and a native link to open a static document. Include Vite’s `base` when hosting under a subdirectory.',
+        '应用内部用 Router 切换视图，进入静态页用原生链接。子目录部署时链接需要包含 Vite 的 `base`。',
       ) +
       fence('tsx', "<a href={import.meta.env.BASE_URL + 'help/'}>Help</a>") +
-      h('Limit SPA fallback', '限制 SPA 范围') +
-      fence('ts', "pages({ spa: { scope: '/app/' } })") +
+      h('Routing and 404s', '路由与 404') +
+      between(api, pick('## Routing and 404s', '## 路由与 404'), pick('## Page hydration', '## 按页水合')) +
+      h('Production fallback', '生产环境的回退文件') +
       pick(
-        'Configure the router’s base separately. Serve `app/index.html` for deep links under `/app/`. A static homepage can own `/`.',
-        '单独设置路由器的 base。将 `/app/` 下的深链接回退到 `app/index.html`。静态首页可占用 `/`。',
-      ) +
-      h('Static hosts', '静态托管') +
-      pick(
-        'On hosts without rewrite rules, use HashRouter for the SPA demo. The browser requests one real HTML file and handles the fragment locally.',
-        '托管平台不支持自定义重写时，可为演示应用使用 HashRouter。浏览器请求真实 HTML，片段由客户端处理。',
+        'Read `spa.fallback` in `dist/sidepages.json`. A root SPA normally uses `index.html`. With a static homepage it uses `__spa.html`. A SPA under `/app/` uses `app/index.html`. On hosts without rewrites, use a hash router for the SPA.',
+        '以 `dist/sidepages.json` 的 `spa.fallback` 为准。根 SPA 默认回退到 `index.html`，有静态首页时改为 `__spa.html`。限定在 `/app/` 的 SPA 回退到 `app/index.html`。托管平台不支持重写时，可为 SPA 使用哈希路由。',
       ),
     data:
       pick(
@@ -232,6 +181,7 @@ export function source(zh: boolean): Record<Chapter, string> {
       .replace('<!-- /sidepages -->', h('Preview', '预览')),
     hydration:
       hydration
+        .replace(/^### /gm, '## ')
         .replace('```tsx', h('React', 'React') + '```tsx')
         .replace('```vue', h('Vue', 'Vue') + '```vue') +
       h('Live example', '实际体验') +
@@ -247,7 +197,7 @@ export function source(zh: boolean): Record<Chapter, string> {
         'Set Vite base to `/your-repo/` for a project site. Upload the contents of dist. Use a real directory index and hash navigation for any demo SPA. Publish 404.html for missing paths.',
         '项目站点的 Vite base 设为 `/仓库名/`。上传 dist 内容。演示应用采用真实目录首页和哈希导航，缺失路径使用 404.html。',
       ),
-    api: body(zh ? apiZH : apiEN),
+    api: body(api),
     migration: body(zh ? migrateZH : migrateEN),
     troubleshooting:
       pick(
@@ -311,14 +261,20 @@ export async function documentation(zh: boolean): Promise<StaticPath<Article>[]>
       .replaceAll('](../../README.md)', '](' + href(zh) + ')')
       .replaceAll('](quick-start.md)', '](' + doc(zh, 'getting-started') + ')')
       .replaceAll('](deployment.md)', '](' + doc(zh, 'deployment') + ')')
+      .replaceAll('](guide.md#hydration)', '](' + doc(zh, 'hydration') + ')')
+      .replaceAll('](guide.md#build-options)', '](' + doc(zh, 'configuration') + '#build-options)')
       .replaceAll('](api.md)', '](' + doc(zh, 'api') + ')')
     const toc: Article['toc'] = []
     const tokens = md.parse(raw, {})
     tokens.forEach((token, i) => {
       if (token.type === 'heading_open') {
-        const id = 'part-' + (toc.length + 1)
+        const text = tokens[i + 1].content
+        const id =
+          text === (zh ? '高级构建配置' : 'Advanced build settings')
+            ? 'build-options'
+            : 'part-' + (toc.length + 1)
         token.attrSet('id', id)
-        toc.push({ id, text: tokens[i + 1].content })
+        toc.push({ id, text })
       }
       if (token.type === 'fence' && !token.info) throw Error('Missing language in ' + slug)
     })

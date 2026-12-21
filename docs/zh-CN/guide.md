@@ -38,38 +38,46 @@ npx vite preview examples/static-blog
 - Vue 混合站 `examples/vue-hybrid/` 使用 Vue Router 4.6.5。进入 `/help/` 后可继续打开 `/help/navigation/` 和 `/help/storage/`，验证动态 SSG。未知的 `/help/missing/` 返回自定义 404。
 - 纯静态博客 `examples/static-blog/` 从同一份 JSON 生成首页和三篇文章。开发时运行 `npm run dev:blog`，修改 `examples/static-blog/src/posts.json` 即可查看变化。原来的 `/first/` 示例已迁至 `/blog/first-post/`。
 
-
 ## 配置
 
-| 写法 | 行为 |
+`pages()` 保留原 SPA，扫描 `src/static-pages/` 下默认导出的 React 组件（`.tsx`、`.jsx`）或 Vue 组件（`.vue`）。`pages({ dir: 'pages' })` 改为扫描 Vite 根目录下的 `pages/`。
+
+| 文件 | 访问路径 |
 | --- | --- |
-| `pages()` | 默认混合模式，扫描 `src/static-pages`。保留原 SPA 的 `index.html` |
-| `pages({ mode: 'static', dir: 'src/pages' })` | 仅静态页面，目录相对 Vite root，无须 SPA 入口 |
-| `pages({ staticScopes: ['/docs/'] })` | 未知的 `/docs/*` 路径返回 404，避免误入 SPA |
-| `pages({ spa: { scope: '/app/' } })` | 仅 `/app/` 及子路径进入 SPA，请同步设置应用 Router 前缀 |
-| `pages({ hydrate: ['/calculator/'] })` | 仅为指定页面恢复交互，可与混合模式或纯静态模式组合 |
+| `help.tsx` | `/help/` |
+| `help/index.tsx` | 同样是 `/help/`，两者选一个 |
+| `blog/[slug].tsx` | 由同名 `.data.ts` 列出，例如 `/blog/first/` |
+| `404.tsx` | 错误文档 `/404.html` |
 
-React 扫描默认导出组件的 `.tsx` 和 `.jsx` 文件，Vue 按相同规则扫描 `.vue` 文件。`index.tsx` 对应目录首页，`about.tsx` 对应 `/about/`，根目录 `404.tsx` 生成 `404.html`。同一路径只能有一个来源。以下划线或点开头的文件和目录、测试文件以及数据文件不生成页面。建议把共享组件放在扫描目录外。
+以点或下划线开头的文件和目录、测试文件、数据文件会跳过。共享组件放在扫描目录外。使用默认 Vite 应用构建和绝对路径 base，如 `/` 或 `/site/`。暂不支持自定义多入口、库模式、监听构建和自动预渲染已有 Router 路由。
 
-1.x 支持默认 Vite 应用构建和绝对路径 base（例如 `/`、`/site/`）。暂不支持自定义多入口、库模式、监听构建、可选参数或通配路径、已有 Router 路由预渲染。没有图片编码器。静态页使用独立 HTML 文档，不继承 SPA 模板中的脚本。静态页需要少量交互时可以单独启用水合。
+### 纯静态模式
+
+```ts
+pages({ mode: 'static' })
+```
+
+至少生成一个页面。无需 SPA 入口或 Router，省略 `spa` 和 `staticScopes`。可以单独为交互页启用水合。
+
+### 添加 MDX
+
+```sh
+npm install -D @mdx-js/rollup@^3.1.0
+```
+
+```ts
+pages({ mdx: true })
+```
+
+新增 `src/static-pages/faq.mdx`，写入 `# 常见问题`，访问 `/faq/`。原有组件继续生效。已有 MDX 编译器时用 `mdx: 'external'`，详见 [API 参考](api.md)。
+
+<a id="hydration"></a>
 
 ## 按页水合
 
-在已有 Vite 配置中，将 `pages()` 替换为以下配置。React 和 Vue 使用相同选项，仍分别从 `sidepages/react` 或 `sidepages/vue` 导入。
+为现有项目添加计算器。构建时 HTML 已显示每月 ¥60，点击按钮后变为 ¥80。帮助页仍无需应用 JS。
 
-```ts
-pages({
-  staticScopes: ['/help/'],
-  hydrate: ['/calculator/'],
-})
-```
-
-- 默认值 `false` 和空数组都不生成水合入口。设为 `true` 会水合所有正常生成的页面。SPA、独立的 404 错误文档不参与选择。
-- 数组中的每个值必须与 `sidepages.json` 中的具体页面路径一致，包含末尾斜杠。根路径使用 `/`。不包含部署前缀、查询串或片段。未知目标会使构建失败。
-- 动态页先展开再匹配。对 `blog/[slug].vue` 或 `blog/[slug].tsx` 使用 `hydrate: ['/blog/first/']`，不支持模板表达式或通配符。选中的同模板 URL 共用客户端入口，每页只嵌入自己的数据。
-- 无 SPA 时可用 `pages({ mode: 'static', hydrate: ['/calculator/'] })`。这时站点会包含计算器 JS，其他页面仍默认零脚本。
-
-新增数据文件和以下两种组件之一。
+先创建数据文件，再选择一个框架创建组件。
 
 ```ts
 // src/static-pages/calculator.data.ts
@@ -100,11 +108,18 @@ const count = ref(3)
 </template>
 ```
 
-构建时先输出 HTML。浏览器使用 React 的 `hydrateRoot` 或 Vue 的 `createSSRApp` 复用 DOM。启用水合的页面会多一层 `#sidepages-root`，使用 `body > main` 等选择器时请留意。请让两端首次渲染的内容一致，把浏览器专属逻辑放在 `useEffect` 或 `onMounted` 中。运行时代码不能直接导入 `.data.ts` 或 Node 专用模块。整个页面一起恢复交互，SPA 的 Router、状态和插件不会自动挂载到页面。
+### 开启交互
 
-**水合页的全部 props 都公开可见**，即使某个字段没有显示在正文中。只返回可公开、可无损 JSON 往返的普通对象、数组、字符串、布尔值、有限数字和 null。日期先转成字符串。循环引用、undefined、函数、BigInt、非有限数字、负零、稀疏数组和自定义实例等会触发报错。插件对内联 JSON 的脚本边界转义。密钥、会话和私有数据必须留在加载函数内部。
+将 Vite 配置中的 `pages()` 替换为以下调用，再打开 `/calculator/` 点击按钮。
 
-Vue 混合构建为水合代码和 SPA 分别裁剪运行时，避免 SPA 首屏下载水合实现。两类页面之间整页跳转时可能分别下载各自的 Vue 代码。部署时请保留完整的 `dist/assets/`。
+```ts
+pages({ hydrate: ['/calculator/'] })
+```
+
+- 从 `dist/sidepages.json` 选择已生成的 URL，包含尾斜杠，省略 base、查询和片段。路径不存在会导致构建失败。动态页写 `/blog/first/`，同模板的选中页面共享客户端入口。
+- React 用 `hydrateRoot`，Vue 用 `createSSRApp`，在 `#sidepages-root` 内恢复整页交互。初次渲染内容需一致。原 SPA 的路由、插件和状态不会自动挂载。浏览器专用逻辑放在 `useEffect` 或 `onMounted` 中。
+- **所有水合 props 均公开**，包括未显示的字段。只传能无损往返的普通 JSON 数据，日期先转字符串。密钥留在加载函数中。客户端不能导入 `.data.ts` 或 Node 专用模块。
+- Vue 可能为 SPA 与水合页分别生成运行时代码。部署时保留完整的 `dist/assets/`。
 
 ## 构建时数据和动态页面
 
@@ -241,6 +256,11 @@ npm pack --pack-destination local-pack
 
 将 `<version>` 换成实际打包版本。在应用根目录执行 `npm install -D "/path/to/sidepages/local-pack/sidepages-<version>.tgz"`，再按[快速开始](quick-start.md)接入。应用只需自己的框架和对应的官方 Vite 插件。
 
-### 1.1.0 的 MDX 示例
+<a id="build-options"></a>
 
-在仓库根目录运行 `npm run dev:mdx` 或 `npm run dev:vue-mdx`。已有项目可参考 [MDX 选项](api.md)选择编译器。
+## 高级构建配置
+
+- **MDX 缓存**。内置编译器默认缓存构建时的 JS 和源码映射。命中后仍解析依赖并运行后续插件。开发和外部编译器不使用此缓存。缓存位于 `cacheDir/sidepages`，仅在可信工作区复用，勿部署。快照上限 32 MiB，单条超过 1 MiB 时跳过。手动修改依赖但版本和锁文件不变时，清理缓存。
+- **页面缓存**。确定性页面可用 `pages({ renderCache: 'content-v1' })`。命中只跳过页面渲染，仍会加载数据、编译、处理元数据和资源并写入 HTML 与清单。环境、外部依赖、文件或接口数据变化时更新键。依赖时间、随机数或渲染副作用时保持关闭。
+- **分批渲染**。默认从 2,500 个未命中页面起使用独立线程。`renderBatchSize: 1000` 固定每批 1,000 页串行处理。props 包含函数或访问器时回到主线程，相应页面跳过缓存。分批无法限制编译和输出的内存。
+- **Vue 编译隔离**。达到 2,500 个模板、有 Vite 文件配置、无内联插件和 MDX 且配置可复制时，SSR 编译可在子进程执行。无水合的 Vue 纯静态目录站启用渲染缓存且已有清单时，可能提前到 `buildEnd` 扫描。请在此前生成源码。依赖进程状态或不能创建子进程时，设 `renderBatchSize: false` 关闭隔离和渲染线程。

@@ -30,6 +30,7 @@
   margin-top: 22px;
 }
 .manual nav div a,
+.page-index a,
 .toc a {
   display: block;
   font-size: 14px;
@@ -52,7 +53,8 @@
 .toc a {
   font-size: 13px;
 }
-.small-nav {
+.small-nav,
+.page-index {
   display: none;
 }
 .prose {
@@ -94,6 +96,7 @@
   margin: 18px 0;
   padding: 20px 22px;
   overflow: auto;
+  white-space: pre-wrap;
   border-radius: 12px;
   font-size: 14px;
   line-height: 1.72;
@@ -149,6 +152,27 @@
   .toc {
     display: none;
   }
+  .page-index {
+    display: block;
+    margin: -10px 0 22px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .page-index summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    font-weight: 550;
+    padding: 5px 0;
+  }
+  .page-index[open] svg {
+    transform: rotate(180deg);
+  }
+  .page-index nav {
+    border-left: 1px solid var(--line);
+    margin: 6px 0;
+  }
 }
 @media (max-width: 800px) {
   .manual {
@@ -181,14 +205,17 @@
     font-size: 13px;
     padding: 16px;
   }
-  .prose table {
+  .prose table:has(th:nth-child(3)) {
     display: block;
     overflow: auto;
   }
+  .prose th,
   .prose td {
-    min-width: 116px;
+    padding: 10px 6px;
   }
-  .prose td:last-child {
-    min-width: 230px;
+  .prose table:has(th:nth-child(4)) :is(th, td) {
+    font-size: 13px;
+    padding-inline: 5px;
+    white-space: nowrap;
   }
 }

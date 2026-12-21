@@ -1,4 +1,5 @@
 import {
+  benchmarkVersion,
   blogDelta,
   median,
   maxTime,
@@ -9,9 +10,10 @@ import {
   packageSize,
   dependencyCount,
 } from '../content/results'
-import { repo, npm, version, tag, type Locale } from '../site'
+import { repo, npm, version, type Locale } from '../site'
 const frameworks = ['react', 'vue']
-const source = repo + '/blob/' + tag + '/docs/'
+const benchmarkTag = 'v' + benchmarkVersion
+const source = repo + '/blob/' + benchmarkTag + '/docs/'
 const time = (ms: number) => (ms >= 1000 ? (ms / 1000).toFixed(2) + ' s' : ms.toFixed(1) + ' ms')
 export function Benchmarks({ zh }: Locale) {
   const labels = ['React', 'Vue']
@@ -210,8 +212,8 @@ export function Benchmarks({ zh }: Locale) {
         <h2>{zh ? '复现方法' : 'Reproduce the results'}</h2>
         <p>
           {copy(
-            `SidePages ${version} release fixtures on macOS arm64. Apple M5 Pro, 64 GiB RAM, Node 22.22.2, Vite 8.4.4, React 19.3.1 and Vue 3.5.48. These are local sample measurements. Results vary with hardware, content and workload.`,
-            `SidePages ${version} 发布验收样例。macOS arm64，Apple M5 Pro，64 GiB 内存，Node 22.22.2、Vite 8.4.4、React 19.3.1 和 Vue 3.5.48。数据为本地样例实测，其他机器、内容和负载下结果会有差异。`,
+            `SidePages ${benchmarkVersion} release fixtures on macOS arm64. Apple M5 Pro, 64 GiB RAM, Node 22.22.2, Vite 8.4.4, React 19.3.1 and Vue 3.5.48. These are local sample measurements. Results vary with hardware, content and workload.`,
+            `SidePages ${benchmarkVersion} 发布验收样例。macOS arm64，Apple M5 Pro，64 GiB 内存，Node 22.22.2、Vite 8.4.4、React 19.3.1 和 Vue 3.5.48。数据为本地样例实测，其他机器、内容和负载下结果会有差异。`,
           )}
         </p>
         <pre>
@@ -223,8 +225,8 @@ export function Benchmarks({ zh }: Locale) {
         </pre>
         <p>
           {copy(
-            `Run from the ${tag} checkout with matching Chromium.`,
-            `在 ${tag} 仓库根目录运行，浏览器测试需匹配的 Chromium。`,
+            `Run from the ${benchmarkTag} checkout with matching Chromium.`,
+            `在 ${benchmarkTag} 仓库根目录运行，浏览器测试需匹配的 Chromium。`,
           )}{' '}
           <a href={source + 'benchmark-1.1-final.zh-CN.md'}>{zh ? '原始样本' : 'Raw samples'}</a> ·{' '}
           <a href={source + 'validation-1.1-final.zh-CN.md'}>{zh ? '验收报告' : 'Test report (中文)'}</a>

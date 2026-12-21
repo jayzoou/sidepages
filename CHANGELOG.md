@@ -1,5 +1,11 @@
 # SidePages 更新记录
 
+## 1.1.1
+
+- Shorter [React and Vue quick starts](README.md) and a bilingual [API reference](docs/en/api.md) organized by task. Compare SPA fallback rules and see how to select exact URLs for hydration. Added the missing `lang` and `robots` fields to the documented `PageHead` type.
+- 精简 React 和 Vue [快速开始](docs/zh-CN/quick-start.md)，按使用场景整理[双语 API 参考](docs/zh-CN/api.md)，补充路由回退对照表和按页水合示例，补全文档中 `PageHead` 的 `lang` 与 `robots` 字段。
+- Runtime, public API, type declarations and dependencies are unchanged from 1.1.0. 运行时、公共 API、类型声明和依赖与 1.1.0 一致。
+
 ## 1.1.0
 
 - **Pages / 页面** — Map URLs to components with `entries()`, or use `indexNames`, `wrap` and `resolvePage` with directory discovery. Read the final asset map via `onPagesResolved`.

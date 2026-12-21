@@ -1,9 +1,14 @@
 import standard from '../../../docs/results/1.1-standard.ndjson?raw'
 import incremental from '../../../docs/results/1.1-vue-incremental.ndjson?raw'
-import release from '../../../docs/results/release-1.1.json'
+import benchmark from '../../../docs/results/release-1.1.json'
+import release from '../../../docs/results/release-1.1.1.json'
 import packageInfo from '../../node_modules/sidepages/package.json'
 
-// Only the static pages import the raw measurements.
+// The documentation patch ships the same runtime as the measured release.
+export const benchmarkVersion = benchmark.version
+if (release.version !== packageInfo.version || release.benchmarkVersion !== benchmarkVersion)
+  throw Error('Check the installed SidePages version and benchmark source')
+
 type Sample = {
   framework: string
   kind: string
@@ -17,8 +22,7 @@ type Sample = {
 }
 function rows(file: string): Sample[] {
   const [header, ...data] = file.trim().split('\n')
-  if (JSON.parse(header).version !== release.version || release.version !== packageInfo.version)
-    throw Error('Benchmark version does not match the installed package')
+  if (JSON.parse(header).version !== benchmarkVersion) throw Error('Unexpected benchmark version')
   return data.map((line) => JSON.parse(line))
 }
 function middle(group: Sample[], metric: 'ms' | 'peakTreeKiB' = 'ms') {
@@ -55,7 +59,7 @@ export const rebuilds = ['cold', 'warm', 'edit'].map((cache, index) => {
   return { cache, hits, ms: middle(group), peakMiB: Math.round(middle(group, 'peakTreeKiB') / 1024) }
 })
 
-export const { scripts, paint, blogDelta } = release
+export const { scripts, paint, blogDelta } = benchmark
 if ([scripts, paint, blogDelta].some((rows) => rows.length !== 2))
   throw Error('Expected React and Vue measurements')
 export const dependencyCount = Object.keys(packageInfo.dependencies).length

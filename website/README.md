@@ -1,14 +1,14 @@
 # SidePages 官网与文档
 
-站点独立使用 `sidepages@1.1.0`、React 19 和 Vite 8。锁文件固定 npm 压缩包来源和完整性。无需在仓库根目录安装依赖或构建本地 SidePages。请保留仓库的 README 和 docs 目录，站点在构建时读取其中的内容。
+站点独立使用 `sidepages@1.1.1`、React 19 和 Vite 8。锁文件固定 npm 压缩包来源和完整性。无需在仓库根目录安装依赖或构建本地 SidePages。请保留仓库的 README 和 docs 目录，站点在构建时读取其中的内容。
 
 ## 离线复验冻结包
 
-官网锁文件固定 npm 的 1.1.0 正式包。在线环境直接按下方“本地运行”安装即可。离线复验时，从仓库根目录用本机保留的发布归档预热 npm 缓存。其余官网依赖也已缓存时，可按以下步骤离线复现。若其他依赖未缓存，可去掉 `npm ci` 的 `--offline`。先核对包的 SHA-256 和完整性，禁止把机器路径写进锁文件。
+官网锁文件固定 npm 的 1.1.1 正式包。在线环境直接按下方“本地运行”安装即可。离线复验时，从仓库根目录用本机保留的发布归档预热 npm 缓存。其余官网依赖也已缓存时，可按以下步骤离线复现。若其他依赖未缓存，可去掉 `npm ci` 的 `--offline`。先核对包的 SHA-256 和完整性，禁止把机器路径写进锁文件。
 
 ```sh
-(cd releases/1.1.0 && shasum -a 256 -c SHA256SUMS)
-npm cache add --offline ./releases/1.1.0/sidepages-1.1.0.tgz
+(cd releases/1.1.1 && shasum -a 256 -c SHA256SUMS)
+npm cache add --offline ./releases/1.1.1/sidepages-1.1.1.tgz
 cd website
 npm ci --offline --no-audit --no-fund
 npm test
@@ -38,7 +38,7 @@ npm run preview -- --host 127.0.0.1
 | `docs/react/`、`zh/docs/vue/`                     | 默认静态 HTML，禁用脚本后仍能切换语言和阅读代码                         |
 | `examples/`、`playground/`                        | 仓库示例的运行方法和三个站内演示                                        |
 | `blog/`、`zh/blog/`                               | 由动态模板和构建时数据生成独立文章                                      |
-| `benchmarks/`、`zh/benchmarks/`                   | 1.1 正式包的脚本体积、冷构建、Vue 增量和首屏对照                            |
+| `benchmarks/`、`zh/benchmarks/`                   | 1.1.1 包体与 1.1.0 的脚本、冷构建、Vue 增量和首屏实测                            |
 | `demo/calculator/`、`zh/demo/calculator/`         | 仅这两个页面水合。HTML 自带初始报价，启用脚本后可调人数和计费周期       |
 | `demo/app/#/dashboard`、`demo/app/#/zh/dashboard` | 同一个 SPA 的两个语言入口。计数只存于当前浏览器，切换视图和刷新均可保留 |
 
@@ -46,7 +46,7 @@ npm run preview -- --host 127.0.0.1
 
 - [路由和章节](src/site.ts) 统一维护文档顺序、语言路径与站内链接。共享组件位于 [components](src/components)，页面入口位于 [static-pages](src/static-pages)。新增内容时同时提供两种语言，更新 [产物检查](scripts/check.mjs) 中的页数。
 - [文档生成器](src/content/manual.ts) 复用仓库的双语 README 和指南，并加入站点配置、教程及交互入口。提取依赖标题和示例标记，修改上游文档后请运行测试。Markdown 解析和 Shiki 高亮只在构建时执行。
-- [构建手记](src/content/posts.ts) 的两种语言共用 slug。[性能数据](src/content/results.ts) 从[标准样本](../docs/results/1.1-standard.ndjson)、[增量样本](../docs/results/1.1-vue-incremental.ndjson)和[正式包记录](../docs/results/release-1.1.json)读取。更新版本时应同步核对来源、完整性和样本环境。
+- [构建手记](src/content/posts.ts) 的两种语言共用 slug。[性能数据](src/content/results.ts) 从[当前包记录](../docs/results/release-1.1.1.json)、[标准样本](../docs/results/1.1-standard.ndjson)、[增量样本](../docs/results/1.1-vue-incremental.ndjson)和[基准包记录](../docs/results/release-1.1.json)读取。更新版本时应同步核对来源、完整性和样本环境。
 - [Vite 配置](vite.config.ts) 将 SPA 限制在 `/demo/app/`，使用 HashRouter 兼容目录首页，跨出 SPA 使用普通链接。[构建收尾脚本](scripts/finalize.mjs) 添加语言、canonical 与 hreflang，并校验每页都有对应译文。默认站点源为 `https://jayzoou.github.io`，可用 `SITE_ORIGIN` 覆盖域名。路径前缀由 Vite 的 base 控制。
 
 ## 验收
