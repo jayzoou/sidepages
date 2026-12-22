@@ -457,6 +457,65 @@ test('only listed deployment differences warn, while content, scripts, unknown m
   }
 })
 
+test('directory 301 requires opt-in, matching GET and HEAD, preserved query and correct final HTML', async (t) => {
+  const site = await fixture(
+    t,
+    { ...spa, ['src/static-pages/docs' + ext]: Object.values(home)[0] },
+    {},
+    '/site/',
+  )
+  await site.build()
+  const doc = await site.read('docs/index.html')
+  const query = '?to=%2Fnext&token=SECRET'
+  const dest = '/site/docs/' + query
+  let status = 301,
+    head,
+    location = dest,
+    body = doc
+  const origin = await serve(t, (req, res) => {
+    if (req.url === dest) return res.writeHead(200, { 'content-type': 'text/html' }).end(body)
+    res.writeHead(req.method === 'HEAD' ? (head ?? status) : status, location ? { location } : {}).end()
+  })
+  const rules = [route('/docs' + query, 'static', 'Home')]
+  const run = (allowDirectory301, strict = false) =>
+    checkRoutes({
+      dist: dist(site),
+      origin,
+      strict,
+      config: { routes: rules, deployment: { allowDirectory301 } },
+    })
+  for (const result of [await run(false), await run(true, true)])
+    assert.match(result.results[0].issues.join(), /expected 308, received 301/)
+  const result = await run(true)
+  assert.ok(result.ok)
+  assert.deepEqual(
+    result.results[0].responses.map((r) => r.status),
+    [301, 301, 200, 200],
+  )
+  assert.deepEqual(
+    result.warnings.map((w) => w.kind),
+    ['directory-301'],
+  )
+  assert.doesNotMatch(JSON.stringify(result), /SECRET/)
+  for (location of ['', '/site/docs/', '/site/other/' + query, 'https://example.org' + dest])
+    assert.match((await run(true)).results[0].issues.join(), /Location/)
+  location = dest
+  body = await site.read('index.html')
+  assert.match((await run(true)).results[0].issues.join(), /Wrong HTML/)
+  body = doc
+  head = 308
+  assert.equal((await run(true)).ok, false)
+  head = undefined
+  for (status of [200, 302, 307]) assert.equal((await run(true)).ok, false)
+  status = 308
+  const native = await run(true)
+  assert.ok(native.ok)
+  assert.deepEqual(native.warnings, [])
+  status = 301
+  rules[0].url = '/docs/index.html' + query
+  assert.match((await run(true)).results[0].issues.join(), /expected 308/)
+})
+
 test('invalid view and deployment controls fail before contacting a host', async (t) => {
   const site = await fixture(t, spa)
   await site.build()
@@ -477,6 +536,7 @@ test('invalid view and deployment controls fail before contacting a host', async
   for (const policy of [
     { ignoreMeta: 'a' },
     { ignoreNonce: 'true' },
+    { allowDirectory301: 1 },
     { scriptComments: ['*/boot()/*'] },
     { ignoreAll: true },
   ]) {

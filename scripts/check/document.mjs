@@ -4,6 +4,19 @@ import { parse } from 'parse5'
 export const digest = (data) => createHash('sha256').update(data).digest('hex')
 export const spaces = (value) => value.replace(/\s+/g, ' ').trim()
 
+// HTTP and browser checks must apply the same byte policy.
+export function compareAsset(body, { hash, length, comments }) {
+  if (digest(body) === hash) return 'ok'
+  if (
+    comments?.length &&
+    body.length > length &&
+    digest(body.subarray(0, length)) === hash &&
+    comments.some((comment) => body.subarray(length).equals(Buffer.from('\n/* ' + comment + ' */\n')))
+  )
+    return 'script-comment'
+  return 'bytes'
+}
+
 // Match the root, sibling props and module emitted by core/render.ts.
 // This checks the build contract only. Executing a control still needs an end-to-end test.
 function hydration(body) {
@@ -11,17 +24,17 @@ function hydration(body) {
   const root = elements.findIndex((node) =>
     node.attrs.some((a) => a.name === 'id' && a.value === 'sidepages-root'),
   )
-  if (root < 0) return false
+  if (root < 0) return
   const script = (node, type) =>
     node?.tagName === 'script' && node.attrs.some((a) => a.name === 'type' && a.value === type)
   const props = elements[root + 1]
   const entry = elements[root + 2]
-  if (!script(props, 'application/json') || !script(entry, 'module')) return false
+  if (!script(props, 'application/json') || !script(entry, 'module')) return
   try {
     JSON.parse(props.childNodes.map((node) => node.value).join(''))
-    return entry.attrs.some((a) => a.name === 'src' && a.value.trim())
+    return entry.attrs.find((a) => a.name === 'src' && a.value.trim())?.value
   } catch {
-    return false
+    return undefined
   }
 }
 
@@ -32,7 +45,7 @@ export function documentInfo(bytes, policy) {
   const scripts = []
   const styles = []
   let base
-  let hydrated = false
+  let hydrationSrc
   const structure = []
   function walk(node, body = false, literal = false, inert = false) {
     const tag = node.tagName
@@ -74,7 +87,7 @@ export function documentInfo(bytes, policy) {
       }
       if (tag === 'body') {
         body = true
-        hydrated = hydration(node)
+        hydrationSrc = hydration(node)
       }
       if (
         ['script', 'style', 'template', 'noscript'].includes(tag) ||
@@ -92,7 +105,7 @@ export function documentInfo(bytes, policy) {
     text: spaces(text.join(' ')),
     scripts,
     styles,
-    hydrated,
+    hydrationSrc,
     base,
     fingerprint: digest(JSON.stringify(structure)),
   }

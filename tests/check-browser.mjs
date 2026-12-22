@@ -223,3 +223,59 @@ test('an overlay above correct text is detected without clicking, and screenshot
     assert.deepEqual(result.assertions, ['covered', 'covered'])
   }
 })
+
+test('a matching static view cannot hide a browser-only hydration entry failure', async (t) => {
+  const site = await fixture(t, { ...spa, ...help }, { hydrate: ['/help/'] }, '/site/')
+  await site.build()
+  const server = await site.server(false)
+  t.after(() => server.close())
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const rule = { url: '/help', expect: 'static', hydrate: true, view: heading('Help') }
+  async function run(mode, strict = false) {
+    const intercepted = {
+      async newPage() {
+        const page = await browser.newPage()
+        let count = 0
+        if (mode !== 'ok')
+          await page.route('**/assets/sidepages-*.js', async (route) => {
+            if (mode === 'blocked') return route.abort()
+            if (mode === 'reload' && !count++) return route.continue()
+            if (mode === 'comment') {
+              const response = await route.fetch()
+              return route.fulfill({
+                response,
+                body: Buffer.concat([await response.body(), Buffer.from('\n/* edge */\n')]),
+              })
+            }
+            return route.fulfill({
+              status: 200,
+              contentType: mode === 'mime' ? 'text/html' : 'text/javascript',
+              body: '/* empty */',
+            })
+          })
+        return page
+      },
+    }
+    return checkRoutes({
+      dist: join(site.root, 'dist'),
+      origin: server.origin,
+      browser: intercepted,
+      config: { routes: [rule], deployment: { scriptComments: ['edge'] } },
+      strict,
+    })
+  }
+  const control = await run('ok')
+  assert.ok(control.ok, JSON.stringify(control.results[0]))
+  for (const mode of ['empty', 'mime', 'blocked', 'reload']) {
+    const row = (await run(mode)).results[0]
+    assert.ok(row.entries[0].responses[0].matchesBuild)
+    assert.ok(row.browser.every((v) => v.status === 200 && v.matchesView))
+    assert.equal(row.issues.length, mode === 'reload' ? 1 : 2)
+    assert.match(row.issues.at(-1), /reload.*hydration entry/)
+  }
+  const allowed = await run('comment')
+  assert.ok(allowed.ok, JSON.stringify(allowed.results[0]))
+  assert.ok(allowed.warnings.some((w) => w.kind === 'script-comment'))
+  assert.equal((await run('comment', true)).ok, false)
+})

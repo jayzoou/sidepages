@@ -41,7 +41,8 @@ function print(report) {
   for (const warning of report.warnings) console.log('WARN', JSON.stringify(warning))
   for (const row of report.results) {
     const { kind, rule, file, source } = row.prediction
-    const path = row.redirect ? row.path + ' → 308 ' + row.redirect : row.path
+    const redirectStatus = row.responses[0]?.status === 301 ? 301 : 308
+    const path = row.redirect ? row.path + ' → ' + redirectStatus + ' ' + row.redirect : row.path
     const level = row.browser
       ? 'browser'
       : !row.responses.length

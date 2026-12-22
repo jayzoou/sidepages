@@ -4,7 +4,7 @@
     { "url": "/dashboard?tab=2", "expect": "spa", "view": { "selector": "h1", "text": "项目控制台" } },
     { "url": "/settings", "expect": "spa", "view": { "ready": "main h1", "assertions": [{ "selector": "h1", "text": "应用设置" }, { "selector": "main a[href$='/dashboard']", "text": "返回控制台" }] } },
     { "url": "/help?from=app#faq", "expect": "static", "text": "帮助文档", "hydrate": false },
-    { "url": "/calculator/", "expect": "static", "text": "费用计算器", "hydrate": true },
+    { "url": "/calculator/", "expect": "static", "text": "费用计算器", "hydrate": true, "view": { "selector": "main [aria-live]", "text": "3 人 · 每月 ¥60" } },
     { "url": "/help/old/", "expect": "404" },
     { "url": "/assets/missing.js", "expect": "404" }
   ]

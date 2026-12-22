@@ -46,7 +46,7 @@ node local-pack/sidepages-check.mjs --version
 - `url` 使用以 `/` 开头、不含 Vite base 的站内地址。基路径只加一次。查询串用于验证跳转是否保留参数。片段只传给浏览器，因此 `/#/settings` 和 `/` 共用同一份 HTML。动态路由请提供具体地址，例如 `/team/42`。
 - `expect` 指定所有权。可选 `spa`、`static`、`404`、`asset`。资源必须填写 `mime`，只写媒体类型。API、代理和保留路径单独验证。检查器不会将这些请求当作 SPA 成功。
 - `text` 在构建和部署两端检查 HTML 正文片段，区分大小写并折叠空白。标题、脚本、样式、模板、`noscript` 和带 `hidden` 属性的内容不能代替正文。这个检查不计算 CSS，不执行 JavaScript。
-- `hydrate` 仅适用于 `static`。设为 `true` 时要求有 SidePages 根节点、紧随其后的有效 JSON 数据和外部模块入口。`false` 禁止这组结构，其他脚本仍可存在。省略时不判断。水合入口齐全也要单独测试复制、主题切换等实际操作。
+- `hydrate` 仅适用于 `static`。设为 `true` 时要求有 SidePages 根节点、紧随其后的有效 JSON 数据和外部模块入口。`false` 禁止这组结构，其他脚本仍可存在。省略时不判断。同时声明 `hydrate: true` 和 `view` 后，浏览器还会验证直达和刷新时实际收到的入口脚本，要求在同源 base 范围内。脚本缺失、状态异常、MIME 或字节不符会失败。刷新时仅在初次验证通过且浏览器发起条件请求时接受 304。仍需单独测试复制、主题切换等实际操作。
 - `view` 适用于依赖 JavaScript 的界面。每个选择器必须只对应一个元素，该元素须可见，文本须在折叠空白后完全相同。应选具体页面特有的标识。例如在两个视图共用同一个页面标题时，选择对应的二级标题。
 - `staticPrefixes` 是允许增加静态页面的前缀，只减少新页面提示。它不会修改 `staticScopes` 或豁免已保护的地址。
 
@@ -135,13 +135,16 @@ node tools/sidepages-check.mjs --routes routes.json --dist dist \
 
 ### 5. 区分部署差异和错页
 
-默认严格校验。上例中 `deployment` 的三个字段均可省略，仅在已经确认差异来源后填写。
+默认严格校验。`deployment` 的字段均可省略，仅在已经确认差异来源后填写。
 
 | 允许项 | 限制 |
 | --- | --- |
+| `allowDirectory301` | 设为 `true` 时，只有补目录末尾斜杠可用 301。GET 与 HEAD 必须一致，同源目标及查询串必须匹配，目标内容仍须通过。默认要求 308 |
 | `ignoreNonce` | 仅比较 HTML 时去除 script 与 style 上的 nonce 属性。不会验证 CSP 本身 |
 | `ignoreMeta` | 仅按指定 name 忽略 head 下只有 name、content 属性的 meta。带 http-equiv 或事件属性的标签仍会失败 |
 | `scriptComments` | JS 原字节必须是完整前缀。只允许在末尾追加一个精确匹配的块注释，格式为换行、`/* local edge marker */`、换行。换行均为 LF。CSS 和直接声明的 asset 不享受该例外 |
+
+例如，GitHub Pages 的项目站点可以在规则表顶层设置 `"deployment": { "allowDirectory301": true }`。该设置不允许用 200 代替跳转，也不改变 `/docs/index.html` 的规范化要求。没有部署重写规则的站点应验证真实目录入口，例如 `/demo/app/#/settings`，并单独核对项目是否依赖 History 路由。
 
 允许的差异在 `differences` 和 `warnings` 留证，仍会继续验证浏览器视图。加 `--strict` 可临时关闭上述所有豁免。正文变化、入口地址替换、脚本代码变化、CSS 字节变化或 MIME 异常仍会失败。不能用放宽部署校验解决错误业务数据。
 

@@ -49,7 +49,8 @@ function validate(config, origin, browser) {
   const policy = config.deployment
   if (
     policy !== undefined &&
-    (!fields(policy, ['ignoreNonce', 'ignoreMeta', 'scriptComments']) ||
+    (!fields(policy, ['ignoreNonce', 'ignoreMeta', 'scriptComments', 'allowDirectory301']) ||
+      (policy.allowDirectory301 !== undefined && typeof policy.allowDirectory301 !== 'boolean') ||
       (policy.ignoreNonce !== undefined && typeof policy.ignoreNonce !== 'boolean') ||
       (policy.ignoreMeta !== undefined &&
         (!Array.isArray(policy.ignoreMeta) || !policy.ignoreMeta.every(nonempty))) ||
@@ -103,7 +104,7 @@ function baseline(root, rule, row, policy, fallback) {
   if (!bytes.toString().trim()) row.issues.push('Empty HTML output ' + file)
   if (kind === 'static' && document.fingerprint === fallback)
     row.issues.push('Static output matches the SPA fallback')
-  if (rule.hydrate !== undefined && rule.hydrate !== document.hydrated)
+  if (rule.hydrate !== undefined && rule.hydrate !== Boolean(document.hydrationSrc))
     row.issues.push(rule.hydrate ? 'Missing SidePages hydration' : 'Unexpected SidePages hydration')
   row.expectedScripts = document.scripts.map(scriptLabel)
   if (rule.text && !document.text.includes(spaces(rule.text))) row.issues.push('Body text not found in build')
@@ -172,8 +173,9 @@ export async function checkRoutes({
     const local = baseline(root, rule, row, policy, fallback)
     if (row.issues.length) continue
     if (origin) await verifyHttp(origin, target, rule, local, row, known)
+    let entry
     if (local?.document && !row.issues.length) {
-      await verifyAssets(
+      entry = await verifyAssets(
         origin,
         site.base,
         target,
@@ -184,15 +186,17 @@ export async function checkRoutes({
         row,
       )
     }
-    for (const change of row.differences) warnings.push({ code: 'deployment', index: row.index, ...change })
+    if (origin && rule.view && rule.hydrate && !entry && !row.issues.length)
+      row.issues.push('Browser hydration checks require a same-origin JS entry under base')
     if (origin && rule.view && !row.issues.length) {
       const page = await browser.newPage()
       try {
-        await verifyView(page, origin, target, rule, row, screenshot)
+        await verifyView(page, origin, target, rule, row, screenshot, rule.hydrate ? entry : undefined)
       } finally {
         await page.close()
       }
     }
+    for (const change of row.differences) warnings.push({ code: 'deployment', index: row.index, ...change })
   }
   return {
     ok: results.every((row) => !row.issues.length),

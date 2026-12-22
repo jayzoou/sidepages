@@ -1,4 +1,4 @@
-import { digest, documentInfo, spaces } from './document.mjs'
+import { compareAsset, digest, documentInfo, spaces } from './document.mjs'
 export { verifyView } from './view.mjs'
 
 export function label(path) {
@@ -35,6 +35,8 @@ export async function verifyHttp(origin, target, rule, baseline, row, known) {
   const status = rule.expect === '404' ? 404 : 200
   for (const path of redirect ? [start, final] : [start]) {
     const moving = path !== final
+    const directory301 =
+      moving && baseline?.policy?.allowDirectory301 && start.split('?')[0] + '/' === final.split('?')[0]
     let get
     for (const method of ['GET', 'HEAD']) {
       const seen = { method, path: label(path) }
@@ -50,7 +52,7 @@ export async function verifyHttp(origin, target, rule, baseline, row, known) {
         seen.mime = res.headers.get('content-type')?.split(';')[0].trim().toLowerCase() ?? ''
         const location = res.headers.get('location')
         const body = await readBody(res)
-        if (res.status !== (moving ? 308 : status))
+        if (res.status !== (moving ? 308 : status) && !(directory301 && res.status === 301))
           issues.push(method + ' expected ' + (moving ? 308 : status) + ', received ' + res.status)
         if (location !== null) {
           const url = new URL(location, origin + path)
@@ -59,6 +61,10 @@ export async function verifyHttp(origin, target, rule, baseline, row, known) {
             issues.push(method + ' unexpected Location or lost query')
         } else if (moving) issues.push(method + ' missing Location')
         if (method === 'HEAD') {
+          if (get && directory301 && seen.status !== get.status)
+            issues.push('GET and HEAD redirect status differ')
+          if (directory301 && seen.status === 301 && !issues.length)
+            row.differences.push({ kind: 'directory-301', path: seen.path })
           if (get && seen.mime !== get.mime) issues.push('GET and HEAD MIME differ')
           continue
         }
@@ -67,20 +73,10 @@ export async function verifyHttp(origin, target, rule, baseline, row, known) {
         if (baseline.mime && !baseline.mime.split('|').includes(seen.mime))
           issues.push('Expected MIME ' + baseline.mime + ', received ' + (seen.mime || '(none)'))
         if (!baseline.document) {
-          seen.matchesBuild = baseline.hash === digest(body)
-          if (!seen.matchesBuild) {
-            // Only a configured, standalone trailing block comment may follow the exact build bytes.
-            const end = baseline.length
-            const allowed =
-              baseline.comments?.length &&
-              body.length > end &&
-              digest(body.subarray(0, end)) === baseline.hash &&
-              baseline.comments.some((comment) =>
-                body.subarray(end).equals(Buffer.from('\n/* ' + comment + ' */\n')),
-              )
-            if (allowed) row.differences.push({ kind: 'script-comment', path: seen.path })
-            else issues.push('Asset bytes differ from build')
-          }
+          const match = compareAsset(body, baseline)
+          seen.matchesBuild = match === 'ok'
+          if (match === 'script-comment') row.differences.push({ kind: match, path: seen.path })
+          else if (!seen.matchesBuild) issues.push('Asset bytes differ from build')
           continue
         }
         const doc = documentInfo(body)
@@ -118,6 +114,7 @@ export async function verifyHttp(origin, target, rule, baseline, row, known) {
 // Only use URLs from the trusted local build, never from the received document.
 export async function verifyAssets(origin, base, target, document, read, cache, policy, row) {
   // Resolve relative paths offline without contacting any host.
+  let hydration
   const host = origin ?? 'https://local.invalid'
   const root = new URL(document.base ?? '', host + target.final)
   for (const [kind, sources] of [
@@ -140,29 +137,29 @@ export async function verifyAssets(origin, base, target, document, read, cache, 
         const check = { path: label(path), responses: [], issues: [], differences: [] }
         const file = decodeURIComponent(url.pathname.slice(base.length))
         const bytes = read(file)
+        let asset
         if (!bytes) check.issues.push('Missing ' + kind + ' in build')
-        else if (origin)
-          await verifyHttp(
-            origin,
-            { start: path, final: path },
-            { expect: 'asset' },
-            {
-              mime: css
-                ? 'text/css'
-                : 'text/javascript|application/javascript|application/ecmascript|text/ecmascript',
-              hash: digest(bytes),
-              length: bytes.length,
-              comments: css ? undefined : policy?.scriptComments,
-            },
-            check,
-          )
-        cache.set(key, check)
+        else if (origin) {
+          asset = {
+            mime: css
+              ? 'text/css'
+              : 'text/javascript|application/javascript|application/ecmascript|text/ecmascript',
+            hash: digest(bytes),
+            length: bytes.length,
+            comments: css ? undefined : policy?.scriptComments,
+          }
+          await verifyHttp(origin, { start: path, final: path }, { expect: 'asset' }, asset, check)
+        }
+        cache.set(key, { check, asset })
       }
-      const check = cache.get(key)
+      const { check, asset } = cache.get(key)
+      if (!css && src === document.hydrationSrc && asset)
+        hydration = { url: origin + path, path: check.path, asset }
       ;(css ? row.styles : row.entries).push(check)
       row.differences.push(...check.differences)
       for (const issue of check.issues)
         row.issues.push((css ? 'Stylesheet ' : 'Entry script ') + check.path + ' ' + issue)
     }
   }
+  return hydration
 }

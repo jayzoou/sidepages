@@ -40,7 +40,7 @@ Create a private `routes.json`. Supply paths without the Vite base. Include synt
 
 Derive expected paths from the publishing inventory. Separate static pages from SPA routes in a sitemap. Include known additions independently of the generated manifest. Two builds can omit the same pages and produce no `--previous` warnings.
 
-For static routes, `hydrate: true` requires the SidePages root followed by valid JSON props and an external module entry. Use `false` to reject that combination. Omit the field to skip this check. Verify business actions such as copying code in a separate browser test.
+For static routes, `hydrate: true` requires the SidePages root followed by valid JSON props and an external module entry. Use `false` to reject that combination. Omit the field to skip this check. With both `hydrate: true` and `view`, the browser must receive the expected same-origin JS entry under base on open and reload. Missing responses, bad statuses, MIME and byte mismatches fail. A conditional 304 on reload requires a verified initial response. Verify business actions such as copying code in a separate browser test.
 
 Run after a production build. No network requests are made by default.
 
@@ -111,6 +111,7 @@ Enable `unobstructed` for targets expected inside the viewport. One of five hit-
 
 All exceptions are opt-in. `--strict` disables them. Allowed differences are listed in the row and in warnings. The browser still checks the view. Only use these controls for known transformations.
 
+- `allowDirectory301: true` accepts a 301 for adding a trailing slash, as on GitHub Pages. GET and HEAD must agree and preserve the exact expected same-origin destination and query. The final page is still verified. This exception does not cover an `index.html` alias or a missing SPA rewrite.
 - `ignoreNonce` omits the nonce attribute on script and style elements during comparison.
 - `ignoreMeta` lists exact names of head metadata with only name and content attributes.
 - `scriptComments` permits exactly one extra trailing block comment after the original script bytes. The suffix must be LF, `/* local edge marker */` with the configured text and spaces, then LF. No JS code changes, CSS changes or explicit asset exceptions are allowed.

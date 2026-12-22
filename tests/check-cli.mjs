@@ -37,6 +37,8 @@ test('standalone route checker validates the installed hybrid app including lazy
   assert.equal(live.results[1].browser[1].matchesView, true)
   assert.equal(live.results[3].responses[0].scripts.length, 1)
   assert.equal(live.ok, true)
+  assert.equal(live.results[3].browser[0].hydration, 'ok')
+  assert.ok(['ok', 'revalidated'].includes(live.results[3].browser[1].hydration))
   assert.deepEqual(live.results[1].browser[0].assertions, ['ok', 'ok'])
   assert.ok(live.results[1].styles.length)
   const wrong = {

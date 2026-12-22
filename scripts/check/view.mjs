@@ -1,4 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises'
+import { compareAsset } from './document.mjs'
 
 const upper = (url) => url.replace(/%[\da-f]{2}/gi, (s) => s.toUpperCase())
 
@@ -91,14 +92,43 @@ async function observe(page, view, network, check) {
   return false
 }
 
+// An intact server-rendered view can mask an entry blocked or replaced only in Chromium.
+async function checkEntry(response, asset, previous) {
+  if (!response) return 'missing'
+  // Chromium may revalidate the script from this page's first navigation on reload.
+  const cached = response.status() === 304 && ['ok', 'script-comment'].includes(previous)
+  if (!cached && response.status() !== 200) return 'status-' + response.status()
+  const mime = response.headers()['content-type']?.split(';')[0].trim().toLowerCase()
+  if ((!cached || mime) && !asset.mime.split('|').includes(mime)) return 'MIME'
+  if (cached) {
+    const headers = await response.request().allHeaders()
+    return headers['if-none-match'] || headers['if-modified-since'] ? 'revalidated' : 'unexpected-304'
+  }
+  try {
+    return compareAsset(await response.body(), asset)
+  } catch {
+    return 'unreadable'
+  }
+}
+
 // A caller can supply a page already controlled by a Service Worker.
-export async function verifyView(page, origin, target, rule, row, screenshot) {
+export async function verifyView(page, origin, target, rule, row, screenshot, entry) {
   const expected = origin + target.final + target.hash
   row.browser = []
   for (const action of ['open', 'reload']) {
     const check = { action, matchesView: false }
     row.browser.push(check)
     const network = trackRequests(page, origin)
+    let script
+    function record(response) {
+      if (
+        response.url() === entry.url &&
+        response.request().resourceType() === 'script' &&
+        response.frame() === page.mainFrame()
+      )
+        script = response
+    }
+    if (entry) page.on('response', record)
     const before = row.issues.length
     try {
       const options = { waitUntil: 'load', timeout: 10000 }
@@ -123,10 +153,20 @@ export async function verifyView(page, origin, target, rule, row, screenshot) {
               : 'view not stable'
         row.issues.push(action + ' ' + reason + (check.worker ? ' (Service Worker)' : ''))
       }
+      if (entry) {
+        check.hydration = await checkEntry(script, entry.asset, row.browser[0].hydration)
+        if (check.hydration === 'script-comment')
+          row.differences.push({ kind: 'script-comment', path: entry.path, action })
+        else if (!['ok', 'revalidated'].includes(check.hydration))
+          row.issues.push(
+            action + ' browser hydration entry ' + entry.path + ' failed (' + check.hydration + ')',
+          )
+      }
       if (upper(page.url()) !== upper(expected)) row.issues.push(action + ' browser URL changed')
     } catch {
       row.issues.push(action + ' navigation or view evaluation failed')
     } finally {
+      if (entry) page.off('response', record)
       network.stop()
     }
     if (screenshot && row.issues.length > before) check.screenshot = await screenshot(page, row.index, action)
