@@ -90,4 +90,6 @@ npx vite
 
 部署时优先提供静态文件，再按 `dist/sidepages.json` 配置 SPA 回退。 [部署指南](https://jayzoou.github.io/sidepages/zh/docs/deployment/)
 
+可选用[独立检查器](https://github.com/jayzoou/sidepages/blob/v1.2.0/docs/check-routes.zh-CN.md)检查旧路由和返回 200 的错误页面。
+
 [使用指南](https://jayzoou.github.io/sidepages/zh/docs/getting-started/) · [API](https://jayzoou.github.io/sidepages/zh/docs/api/) · [示例](https://jayzoou.github.io/sidepages/zh/examples/) · [博客教程](https://jayzoou.github.io/sidepages/zh/docs/blog/) · [迁移](https://jayzoou.github.io/sidepages/zh/docs/migration/) · [性能实测](https://jayzoou.github.io/sidepages/zh/benchmarks/) · [MIT](../../LICENSE)

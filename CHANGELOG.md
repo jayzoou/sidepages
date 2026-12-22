@@ -1,5 +1,11 @@
 # SidePages 更新记录
 
+## 1.2.0
+
+- **Route checks** — The [standalone CLI](https://github.com/jayzoou/sidepages/blob/v1.2.0/docs/check-routes.md) checks protected URLs, build files and deployed HTML, JS and CSS. Optional Chromium checks verify content and hydration entries on open and reload.
+- [独立检查器](https://github.com/jayzoou/sidepages/blob/v1.2.0/docs/check-routes.zh-CN.md)可识别 SPA 路由冲突、漏页和 HTTP 200 错页。请从 GitHub Release 下载，插件依赖和清单 v1 保持不变。
+- **Dev / preview** — Use the custom 404 for missing dotted document paths such as `/help/v1.2`. 修复带点路径丢失自定义 404 正文的问题。
+
 ## 1.1.3
 
 - **Vite dev** — Discover new pages even if Vite misses an add event at startup.
@@ -14,9 +20,8 @@
 
 ## 1.1.1
 
-- Shorter [React and Vue quick starts](README.md) and a bilingual [API reference](docs/en/api.md) organized by task. Compare SPA fallback rules and see how to select exact URLs for hydration. Added the missing `lang` and `robots` fields to the documented `PageHead` type.
-- 精简 React 和 Vue [快速开始](docs/zh-CN/quick-start.md)，按使用场景整理[双语 API 参考](docs/zh-CN/api.md)，补充路由回退对照表和按页水合示例，补全文档中 `PageHead` 的 `lang` 与 `robots` 字段。
-- Runtime, public API, type declarations and dependencies are unchanged from 1.1.0. 运行时、公共 API、类型声明和依赖与 1.1.0 一致。
+- Shorter React and Vue quick starts, task-based API docs and complete `PageHead` fields. Runtime unchanged.
+- 精简[快速开始](docs/zh-CN/quick-start.md)，补充路由、水合及 `lang`、`robots` 文档，运行时不变。
 
 ## 1.1.0
 
@@ -35,21 +40,16 @@
 
 ## 1.0.1
 
-- npm 主页指向 [SidePages 官网](https://jayzoou.github.io/sidepages/)。英文 [README](README.md) 为包内唯一的根目录说明文件，[中文快速开始](docs/zh-CN/quick-start.md) 随包提供。
-- 中英文说明链接到对应语言的在线文档、示例、部署指南和性能实测。
-- 本次仅更新文档和包元数据。运行时代码、公开 API、类型声明和依赖保持不变。
+- 更新 npm 主页、双语文档与包内说明，运行时不变。
 
 ## 1.0.0
 
-- 固定 React、Vue 和部署三个 ESM 子路径，保持 0.5 默认值与清单版本。支持原 SPA 增加静态页、纯静态站、构建时数据、动态路径和按页水合。
-- 增强配置、路径、静态资源大小写与水合数据校验。修正开发及预览下保留资源目录的缺失文件处理，并扩大 Apache 和 Worker 的请求矩阵。
-- 增加安装包内容、公开 API、README 快速入门、首屏指标和独立安装的验收。
-- 开发环境按请求加载匹配的静态数据，隔离无关页面加载错误。SPA 支持带点路径，尊重显式拒绝 HTML 的 Accept 请求头。
-- 增加 HeadOnly、缺少框架依赖的诊断、Nginx 混合站示例与中英文快速开始。
-- 提供 [API 参考](docs/zh-CN/api.md) 与 [迁移说明](docs/zh-CN/migration.md)。
-
-支持范围、实测环境和安装步骤见 [使用指南](docs/zh-CN/guide.md)。已有 Router 的自动预渲染、生产 SSR、图片优化和组件级水合均不在本版范围。性能预算是验收目标，具体测量值与原始记录在源码仓库的 docs 目录。
+- 固定 React、Vue 与部署三个 ESM 入口，保留 0.5 默认值和清单 v1。支持混合站、纯静态站、构建时数据、动态路径和按页水合。
+- 加强配置、路径、资源和水合数据校验，修正缺失资源、带点路径和 HTML 内容协商，隔离开发时的页面加载错误。
+- 补充 Apache、Nginx、Worker、首屏和隔离安装测试。见 [API 参考](docs/zh-CN/api.md) 与[迁移说明](docs/zh-CN/migration.md)。
 
 ## 0.1–0.5
 
 依次实现 React 基础构建、内容站、Vue 适配、选择性水合、静态部署适配与构建基准。
+
+[1.1.3 及更早版本的完整记录](https://github.com/jayzoou/sidepages/blob/v1.1.3/CHANGELOG.md)

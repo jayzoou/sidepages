@@ -1,6 +1,6 @@
 {
   "name": "sidepages",
-  "version": "1.2.0-rc.0",
+  "version": "1.2.0",
   "description": "Add static pages to your React or Vue SPA in one Vite build. Keep your router. Zero application JS on static pages by default, with opt-in page hydration.",
   "type": "module",
   "license": "MIT",

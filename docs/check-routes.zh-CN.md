@@ -1,12 +1,28 @@
-# SidePages 1.2 候选版 · 检查旧路由和部署结果
+# SidePages 1.2.0 · 检查旧路由和部署结果
 
 [示例清单](../examples/route-check.json) · [实现](../scripts/check.mjs) · [回归结果](validation-1.2-rc.zh-CN.md)
 
 应用里点击“设置”一切正常，刷新后却出现另一个标题为 Public 的页面。两次都可能返回 HTTP 200。要识别这种问题，需要先明确哪些地址属于原 SPA，然后验证服务器实际交付的文件，最后确认浏览器挂载出了正确的视图。
 
-## 快速试用
+## 下载独立检查器
 
-当前检查器是仓库中的独立 Node 工具。Node.js 版本要求与项目相同，至少为 22.12。先在 SidePages 仓库根目录执行以下命令。
+需要 Node.js 22.12 或更高版本。npm 只发布插件。请从 [GitHub Release](https://github.com/jayzoou/sidepages/releases/tag/v1.2.0) 下载脚本与校验文件。在 macOS 或 Linux 上，可在业务项目根目录运行以下命令。请先确认 `tools/` 下没有同名文件，以免覆盖。
+
+```sh
+mkdir -p tools
+(
+  cd tools || exit 1
+  base=https://github.com/jayzoou/sidepages/releases/download/v1.2.0
+  curl -fLO "$base/sidepages-check.mjs" &&
+  curl -fLO "$base/SHA256SUMS" &&
+  shasum -a 256 -c SHA256SUMS &&
+  node sidepages-check.mjs --version
+)
+```
+
+## 从源码试用
+
+在 SidePages 仓库根目录执行以下命令。
 
 ```sh
 npm ci
@@ -18,7 +34,7 @@ node local-pack/sidepages-check.mjs --dist examples/vue-hybrid/dist --routes exa
 
 将生成的 `local-pack/sidepages-check.mjs` 复制到业务仓库的 `tools/` 下即可使用。离线检查和 HTTP 检查不依赖业务仓库安装 Playwright。该脚本不在插件的 npm 安装包中。它不改 Vite 配置、不执行 Router 定义、不修改构建产物。已有的 v1 清单也能使用。
 
-候选版也提供独立的本地 npm 包。运行 `npm run build:check` 后在 SidePages 根目录执行下列命令。生成的私有测试包与单文件脚本来自同一次构建。请将实际生成的 tgz 交给测试项目，在项目中用 `npm install -D ./sidepages-check-1.2.0-rc.0.tgz` 安装，随后可在 npm scripts 中调用 `sidepages-check`。离线及 HTTP 模式无需安装 Vite、框架或浏览器。
+也可在本地打包 CLI。运行 `npm run build:check` 后在 SidePages 根目录执行下列命令。生成的私有测试包与单文件脚本来自同一次构建。请将实际生成的 tgz 交给测试项目，在项目中用 `npm install -D ./sidepages-check-1.2.0.tgz` 安装，随后可在 npm scripts 中调用 `sidepages-check`。离线及 HTTP 模式无需安装 Vite、框架或浏览器。
 
 ```sh
 npm pack ./local-pack/cli --ignore-scripts

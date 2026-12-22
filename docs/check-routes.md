@@ -2,11 +2,25 @@
 
 [简体中文](check-routes.zh-CN.md) · [Sample routes](../examples/route-check.json) · [Validation](validation-1.2-rc.zh-CN.md)
 
-An in-app link can still open Settings while a refresh lands on a public HTML page at the same URL. Both can return HTTP 200. The SidePages 1.2 release candidate checks the build, the HTTP response and, optionally, the view after JavaScript runs.
+An in-app link can still open Settings while a refresh lands on a public HTML page at the same URL. Both can return HTTP 200. SidePages 1.2.0 checks the build, the HTTP response and, optionally, the view after JavaScript runs.
+
+## Download the CLI
+
+Use Node.js 22.12 or newer. Download the standalone script and its checksum from [GitHub Releases](https://github.com/jayzoou/sidepages/releases/tag/v1.2.0). Only the plugin is published on npm. On macOS or Linux, run these commands from your project root with an unused `tools/sidepages-check.mjs` and `tools/SHA256SUMS` path.
+
+```sh
+mkdir -p tools
+(
+  cd tools || exit 1
+  base=https://github.com/jayzoou/sidepages/releases/download/v1.2.0
+  curl -fLO "$base/sidepages-check.mjs" &&
+  curl -fLO "$base/SHA256SUMS" &&
+  shasum -a 256 -c SHA256SUMS &&
+  node sidepages-check.mjs --version
+)
+```
 
 ## Try it from this repository
-
-Use Node.js 22.12 or newer.
 
 ```sh
 npm ci
@@ -16,9 +30,9 @@ node local-pack/sidepages-check.mjs --dist examples/react-hybrid/dist --routes e
 node local-pack/sidepages-check.mjs --dist examples/vue-hybrid/dist --routes examples/route-check.json
 ```
 
-Copy the generated `local-pack/sidepages-check.mjs` to `tools/` in your project. The experimental CLI is distributed separately from the npm plugin and works with a v1 manifest. It leaves the application, router and public build unchanged.
+Copy the generated `local-pack/sidepages-check.mjs` to `tools/` in your project. The CLI is distributed separately from the npm plugin and works with a v1 manifest. It leaves the application, router and public build unchanged.
 
-Alternatively, after building, run `npm pack ./local-pack/cli --ignore-scripts`. Install the resulting local tarball in the test project with `npm install -D ./sidepages-check-1.2.0-rc.0.tgz` and use `sidepages-check` in npm scripts. This private test package includes the same executable and license notices. It works without Vite or a framework. Check the installed version with `sidepages-check --version`.
+Alternatively, after building, run `npm pack ./local-pack/cli --ignore-scripts`. Install the resulting local tarball in the test project with `npm install -D ./sidepages-check-1.2.0.tgz` and use `sidepages-check` in npm scripts. This private test package includes the same executable and license notices. It works without Vite or a framework. Check the installed version with `sidepages-check --version`.
 
 ## Protect concrete addresses
 

@@ -1,6 +1,6 @@
 # sidepages-check
 
-Verify protected routes in a SidePages v1 build and compare it with a trusted deployment. This private release candidate runs on Node.js 22.12+ independently of Vite, React and Vue. It is for local testing.
+Verify protected routes in a SidePages v1 build and compare it with a trusted deployment. The standalone CLI runs on Node.js 22.12+ independently of Vite, React and Vue. Download it from the matching GitHub Release. The local npm package remains private.
 
 ```sh
 sidepages-check --routes routes.json --dist dist
