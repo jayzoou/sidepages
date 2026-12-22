@@ -31,13 +31,21 @@ for (const spec of deploymentCases().filter((s) => s.name === 'A' || s.name === 
       join(site.root, 'nginx.conf'),
       `daemon off;
 master_process off;
+pid logs/nginx.pid;
+error_log stderr;
 events {}
 http {
+  access_log off;
+  client_body_temp_path logs/body;
+  proxy_temp_path logs/proxy;
+  fastcgi_temp_path logs/fastcgi;
+  uwsgi_temp_path logs/uwsgi;
+  scgi_temp_path logs/scgi;
   types {text/html html; text/css css; text/javascript js; image/svg+xml svg;}
   ${conf}
 }`,
     )
-    const args = ['-p', site.root + '/', '-c', join(site.root, 'nginx.conf')]
+    const args = ['-e', 'stderr', '-p', site.root + '/', '-c', join(site.root, 'nginx.conf')]
     execFileSync(nginx, ['-t', ...args], { env })
     const proc = spawn(nginx, args, { stdio: 'inherit', env })
     const done = once(proc, 'exit')

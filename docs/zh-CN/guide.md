@@ -120,6 +120,8 @@ pages({ hydrate: ['/calculator/'] })
 - React 用 `hydrateRoot`，Vue 用 `createSSRApp`，在 `#sidepages-root` 内恢复整页交互。初次渲染内容需一致。原 SPA 的路由、插件和状态不会自动挂载。浏览器专用逻辑放在 `useEffect` 或 `onMounted` 中。
 - **所有水合 props 均公开**，包括未显示的字段。只传能无损往返的普通 JSON 数据，日期先转字符串。密钥留在加载函数中。客户端不能导入 `.data.ts` 或 Node 专用模块。
 - Vue 可能为 SPA 与水合页分别生成运行时代码。部署时保留完整的 `dist/assets/`。
+- 混合站启用水合时，保留 Vite 默认的 CSS 拆分。设为 `build.cssCodeSplit: false` 会合并样式，静态页的全局规则可能隐藏 SPA 登录按钮。SidePages 只提示风险。若需单一 CSS 文件，请用 CSS Modules、Vue scoped 或页面专属选择器限定样式，并在构建后实测登录和懒加载页面。
+- 避免用 `/assets/` 存放页面。部分宿主只在这里查找资源文件，即使本地预览通过，线上仍可能返回 404。
 
 ## 构建时数据和动态页面
 

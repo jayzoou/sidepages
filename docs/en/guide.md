@@ -98,6 +98,8 @@ pages({ hydrate: ['/calculator/'] })
 - React uses `hydrateRoot` and Vue uses `createSSRApp` to hydrate the whole page inside `#sidepages-root`. Keep the first render identical. SPA state, plugins and router are separate. Move browser-only code to `useEffect` or `onMounted`.
 - **Every hydrated prop is public**, including fields you never display. Use plain JSON data that round-trips losslessly. Convert dates to strings and keep secrets in loaders. Client code cannot import `.data.ts` or Node-only modules.
 - Vue may ship separate runtimes for the SPA and hydration. Deploy all of `dist/assets/`.
+- Keep CSS splitting enabled when hydrating pages alongside an SPA. With `build.cssCodeSplit: false`, global page rules can hide the SPA login button. SidePages warns and respects your setting. If you need one stylesheet, use CSS Modules, Vue scoped styles or page-specific selectors. Check login and lazy routes after building.
+- Keep pages outside `/assets/`. Some hosts only serve files there and may return 404 even if preview works.
 
 <a id="blog"></a>
 

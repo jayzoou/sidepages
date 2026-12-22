@@ -2,6 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { apacheRules, staticHandler } from 'sidepages/deploy'
 import { fixture, home, help, spa, isVue, ext } from './fixture.mjs'
 
@@ -166,3 +169,197 @@ test('HTML negotiation and dotted deep links work across dev, preview and Fetch'
     }
   }
 })
+
+test('module requests bypass discovery, document queries retain SPA and static routing', async (t) => {
+  let scans = 0
+  const site = await fixture(
+    t,
+    {
+      ...spa,
+      ...help,
+      'src/query.graphql': 'query Current { name }',
+    },
+    {
+      resolvePage() {
+        scans++
+      },
+    },
+    '/site/',
+  )
+  const server = await site.server(true)
+  t.after(() => server.close())
+  const get = (path, headers = {}) => fetch(server.origin + '/site/' + path, { headers, redirect: 'manual' })
+  for (const [query, expected, headers] of [
+    ['?import&raw', /query Current/],
+    ['?import&url', /query\.graphql/],
+    ['?raw', /query Current/, { 'sec-fetch-dest': 'script' }],
+    ['?url', /query\.graphql/, { 'sec-fetch-dest': 'script' }],
+  ]) {
+    const r = await get('src/query.graphql' + query, headers)
+    assert.equal(r.status, 200, query)
+    assert.match(r.headers.get('content-type'), /javascript/)
+    assert.match(await r.text(), expected)
+  }
+  for (const dest of ['script', 'style', 'worker', 'sharedworker', 'serviceworker', 'image', 'font']) {
+    const r = await get('unknown.custom', { 'sec-fetch-dest': dest })
+    assert.equal(r.status, 404, dest)
+    assert.doesNotMatch(await r.text(), /<title>SPA/)
+  }
+  assert.equal(scans, 0)
+  for (const query of ['?url=/app', '?raw=false', '?redirect=post.mdx', '?next=/help?import']) {
+    assert.match(await (await get('dashboard' + query)).text(), /<title>SPA/, query)
+    assert.match(await (await get('help/' + query)).text(), /<title>Help/, query)
+  }
+  for (const headers of [
+    { accept: 'text/html' },
+    { 'sec-fetch-dest': 'document' },
+    { 'sec-fetch-dest': 'iframe' },
+  ]) {
+    assert.match(await (await get('dashboard?raw', headers)).text(), /<title>SPA/)
+    assert.match(await (await get('help/?url=x', headers)).text(), /<title>Help/)
+    assert.equal((await get('help?import', headers)).headers.get('location'), '/site/help/?import')
+  }
+  assert.ok(scans > 0)
+})
+
+test('scoped SPA and static mode never serve the source index outside the application', async (t) => {
+  for (const options of [{ spa: { scope: '/app/' } }, { mode: 'static' }]) {
+    for (const custom of [false, true]) {
+      const files = { ...spa, ...help }
+      if (!custom) delete files['src/static-pages/404' + ext]
+      const site = await fixture(t, files, options, '/site/')
+      await site.build()
+      for (const dev of [true, false]) {
+        const server = await site.server(dev)
+        try {
+          for (const path of ['', 'index.html', 'index', 'dashboard']) {
+            const r = await fetch(server.origin + '/site/' + path, { headers: { accept: 'text/html' } })
+            const text = await r.text()
+            assert.equal(r.status, 404, JSON.stringify({ options, path, dev, custom }))
+            assert.doesNotMatch(text, /<title>SPA|main.tsx/)
+            if (custom && !path) assert.match(text, /Custom missing/)
+          }
+          if (options.spa)
+            assert.match(await (await fetch(server.origin + '/site/app/login')).text(), /<title>SPA/)
+        } finally {
+          await server.close()
+        }
+      }
+    }
+  }
+})
+
+test('an existing page under assets keeps its URL and warns about host routing', async (t) => {
+  const warnings = []
+  const site = await fixture(
+    t,
+    {
+      ...spa,
+      ['src/static-pages/assets/help' + ext]: isVue
+        ? '<template><h1>Guide</h1></template>'
+        : 'export default ()=><h1>Guide</h1>',
+    },
+    {},
+    '/site/',
+    [
+      {
+        name: 'warnings',
+        configResolved(c) {
+          if (!c.build.ssr) c.logger.warn = (m) => warnings.push(m)
+        },
+      },
+    ],
+  )
+  await site.build()
+  for (const dev of [true, false]) {
+    const server = await site.server(dev)
+    try {
+      const get = (path) =>
+        fetch(server.origin + '/site/assets/' + path, {
+          redirect: 'manual',
+          headers: { accept: 'text/html' },
+        })
+      assert.match(await (await get('help/')).text(), /<h1>Guide/)
+      const r = await get('help?ref=old')
+      assert.equal(r.status, 308)
+      assert.equal(r.headers.get('location'), '/site/assets/help/?ref=old')
+      assert.equal((await get('missing')).status, 404)
+      assert.equal((await get('missing.js')).status, 404)
+    } finally {
+      await server.close()
+    }
+  }
+  assert.ok(
+    warnings.some((m) => m.includes('/assets/help/')),
+    warnings.join('\n'),
+  )
+})
+
+test('a broad dynamic loader cannot take down fixed pages or a dedicated SPA prefix', async (t) => {
+  const files = {
+    ...spa,
+    ...help,
+    ['src/static-pages/[slug]' + ext]: isVue ? '<template>Post</template>' : 'export default ()=><p>Post</p>',
+    'src/static-pages/[slug].data.ts': "export function getStaticPaths(){throw Error('CMS offline')}",
+  }
+  const site = await fixture(t, files, { spa: { scope: '/app/' } })
+  const server = await site.server(true)
+  t.after(() => server.close())
+  const get = (path) => fetch(server.origin + path, { redirect: 'manual' })
+  assert.equal((await get('/app')).status, 308)
+  assert.match(await (await get('/app/')).text(), /<title>SPA/)
+  assert.match(await (await get('/help/')).text(), /<title>Help/)
+  assert.equal((await get('/post/')).status, 500)
+  await assert.rejects(site.build(), /CMS offline/)
+})
+
+for (const hmr of [true, false])
+  test('a request during a slow Vite watch hook cannot cache stale dynamic paths, hmr=' + hmr, async (t) => {
+    const post = 'src/static-pages/blog/[slug]'
+    const started = Promise.withResolvers()
+    const site = await fixture(
+      t,
+      {
+        ...spa,
+        [post + ext]: isVue ? '<template><h1>Post</h1></template>' : 'export default ()=><h1>Post</h1>',
+        [post + '.data.ts']:
+          "import slug from '../../slug.json'; export const getStaticPaths=()=>[{params:{slug}}]",
+        'src/slug.json': '"before"',
+      },
+      { staticScopes: ['/blog/'] },
+      '/',
+      [
+        {
+          name: 'slow-watch',
+          config: () => ({ server: { hmr } }),
+          async watchChange(file) {
+            if (file.endsWith('/slug.json')) {
+              started.resolve()
+              await delay(250)
+            }
+          },
+        },
+      ],
+    )
+    const server = await site.server(true)
+    t.after(() => server.close())
+    const get = async (slug) => {
+      const r = await fetch(server.origin + '/blog/' + slug + '/')
+      return [r.status, await r.text()]
+    }
+    assert.match((await get('before'))[1], /<h1>Post/)
+    await writeFile(join(site.root, 'src/slug.json'), '"after"')
+    await Promise.race([
+      started.promise,
+      delay(3000, null, { ref: false }).then(() => assert.fail('watchChange was not called')),
+    ])
+    await get('after')
+    for (let i = 0; i < 50; i++) {
+      if ((await get('after'))[1].includes('<h1>Post')) {
+        assert.equal((await get('before'))[0], 404)
+        return
+      }
+      await delay(50)
+    }
+    assert.fail('dynamic route did not refresh')
+  })

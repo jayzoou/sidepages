@@ -1,10 +1,10 @@
 import standard from '../../../docs/results/1.1-standard.ndjson?raw'
 import incremental from '../../../docs/results/1.1-vue-incremental.ndjson?raw'
 import benchmark from '../../../docs/results/release-1.1.json'
-import release from '../../../docs/results/release-1.1.1.json'
+import release from '../../../docs/results/release-1.1.2.json'
 import packageInfo from '../../node_modules/sidepages/package.json'
 
-// The documentation patch ships the same runtime as the measured release.
+// Package size tracks the current release. The historical timings keep their measured version.
 export const benchmarkVersion = benchmark.version
 if (release.version !== packageInfo.version || release.benchmarkVersion !== benchmarkVersion)
   throw Error('Check the installed SidePages version and benchmark source')

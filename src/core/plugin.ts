@@ -9,7 +9,7 @@ import { clientModule } from './hydration.js'
 import { existsSync } from 'node:fs'
 import { prepareBuild, type Overlap } from './build.js'
 import { manifestFile, scan } from './pages.js'
-import { dev, preview } from './server.js'
+import { dev, preview, reloadModule } from './server.js'
 
 const placeholder = 'virtual:sidepages/empty'
 export function plugin(options: Options, adapter: Adapter): Plugin {
@@ -81,6 +81,7 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
     return id
   }
   let previewOnly = false
+  let refresh: ReturnType<typeof dev> | undefined
   let compileMdx: ReturnType<typeof mdxTransform> | undefined
   const pure = options.mode === 'static'
   return {
@@ -104,7 +105,16 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
         appType: 'mpa',
         ...(active &&
           env.command === 'serve' &&
-          !env.isPreview && { optimizeDeps: { include: adapter.clientDeps } }),
+          !env.isPreview && {
+            optimizeDeps: {
+              // MDX imports are invisible to Vite's HTML scan. A late Vue JSX
+              // runtime splits the prebundle and forces all open tabs to reload.
+              include:
+                options.mdx && adapter.runtime === 'vue'
+                  ? [...adapter.clientDeps, 'vue/jsx-runtime', 'vue/jsx-dev-runtime']
+                  : adapter.clientDeps,
+            },
+          }),
         ...(pure && env.command === 'build' && { build: { rolldownOptions: { input: placeholder } } }),
       }
     },
@@ -117,10 +127,27 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
     },
     configureServer(server) {
       const urls = new Map<string, string>()
-      dev(server, options, adapter, modules, (source) => {
+      refresh = dev(server, options, adapter, modules, (source) => {
         if (!urls.has(source)) urls.set(source, config.base + '@id/' + register(source))
         return urls.get(source)!
       })
+    },
+    hotUpdate({ type, file }) {
+      if (this.environment.name === 'client') refresh?.(file, type === 'update')
+    },
+    // Vite skips hotUpdate in these modes. Run after the other watch hooks,
+    // then yield so Vite has invalidated its SSR modules before rediscovery.
+    watchChange: {
+      order: 'post',
+      sequential: true,
+      handler(file, { event }) {
+        if (
+          refresh &&
+          this.environment.name === 'client' &&
+          (config.server.hmr === false || config.experimental.bundledDev)
+        )
+          setImmediate(() => refresh?.(file, event === 'update'))
+      },
     },
     configurePreviewServer(server) {
       preview(server)
@@ -198,6 +225,7 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
       order: 'pre',
       ...(!active || pure || !adapter.isolateModule ? { filter: { id: /^virtual:sidepages\// } } : {}),
       async handler(id, importer, options) {
+        if (id === reloadModule && config.command === 'serve') return '\0' + id
         if (modules.has(id) || clients.has(id) || id === placeholder) return '\0' + id
         const isolate = adapter.isolateModule
         if (
@@ -216,6 +244,8 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
       },
     },
     load(id) {
+      if (id === '\0' + reloadModule && config.command === 'serve')
+        return "if (import.meta.hot) import.meta.hot.on('sidepages:reload', () => location.reload())"
       if (id.startsWith('\0') && modules.has(id.slice(1))) return modules.get(id.slice(1))
       const source = clients.get(id.startsWith('\0') ? id.slice(1) : id)
       if (source) return clientModule(adapter, source, config.command === 'serve')
@@ -234,6 +264,25 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
       const start = performance.now()
       const output = finish(bundle, (source) => config.base + this.getFileName(refs.get(source)!))
       const { site, pages, publicFiles } = project
+      if (site.spa && refs.size && !config.build.cssCodeSplit) {
+        const targets = pages.filter((p) => p.payload !== undefined)
+        config.logger.warn(
+          '[sidepages] build.cssCodeSplit: false can merge styles from hydrated pages (' +
+            targets
+              .slice(0, 3)
+              .map((p) => p.path)
+              .join(', ') +
+            (targets.length > 3 ? ', …' : '') +
+            ') into the SPA. Enable CSS splitting or scope page styles.',
+        )
+      }
+      const reserved = pages.find((p) => p.path.startsWith('/assets/'))
+      if (reserved)
+        config.logger.warn(
+          '[sidepages] ' +
+            reserved.path +
+            ' uses the /assets/ directory. Hosts may serve only files here. Move the page outside /assets/.',
+        )
       if (pure && !pages.length)
         this.error(
           options.entries

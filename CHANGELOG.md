@@ -1,5 +1,12 @@
 # SidePages 更新记录
 
+## 1.1.2
+
+- **Vite dev** — Pass module requests and custom assets to Vite before page discovery. Fix MDX hydration, scoped SPA fallbacks and static edits reloading SPA tabs. Fixed pages and dedicated SPA prefixes skip unrelated dynamic loaders.
+  修复开发时自定义资源导入、MDX 水合、限定范围后源首页误返回，以及编辑静态页导致 SPA 重载的问题。固定页面和独立 SPA 前缀不再依赖无关动态模板。
+- **Build warnings / 构建提示** — Warn about hybrid hydration with `build.cssCodeSplit: false` and pages under `/assets/`. Existing settings and URLs are preserved.
+  混合站水合且关闭 CSS 拆分、页面位于 `/assets/` 时给出提示。保留原配置和 URL。详见[接入建议](docs/zh-CN/guide.md)。
+
 ## 1.1.1
 
 - Shorter [React and Vue quick starts](README.md) and a bilingual [API reference](docs/en/api.md) organized by task. Compare SPA fallback rules and see how to select exact URLs for hydration. Added the missing `lang` and `robots` fields to the documented `PageHead` type.

@@ -28,6 +28,86 @@ const files = {
     : "import {createElement as h} from 'react';export default ({Page})=>()=>h('article',null,h(Page))",
 }
 const options = { dir: 'pages', mdx: true, mode: 'static' }
+// Vite sets NODE_ENV on the first server/build. Run the external JSX dev
+// runtime before any builds, then restore the environment for preview.
+for (const dev of [true, false])
+  for (const external of [false, true])
+    test(
+      (dev ? 'dev ' : 'preview ') +
+        (external ? 'External ' : '') +
+        'MDX hybrid preserves SPA, SSR content, scoped styles and a single interactive page under base',
+      async (t) => {
+        const counter = isVue
+          ? '<script setup>import {ref} from "vue";const n=ref(0)</script><template><button @click="n++">{{n}}</button></template><style scoped>button{padding:17px}</style>'
+          : 'import {useState} from "react";import "./page.css";export default function Counter(){const [n,set]=useState(0);return <button onClick={()=>set(n+1)}>{n}</button>}'
+        let report
+        const site = await fixture(
+          t,
+          {
+            ...spa,
+            ['Counter' + ext]: counter,
+            'page.css': 'button{padding:17px}',
+            'pages/calc.mdx': "import Counter from '../Counter" + ext + "'\n\n# Calculate\n\n<Counter />",
+            'pages/help.mdx': '# Read **offline**',
+          },
+          {
+            dir: 'pages',
+            mdx: external ? 'external' : true,
+            hydrate: ['/calc/'],
+            onPagesResolved(rows) {
+              report = rows
+            },
+          },
+          '/base/',
+          external ? [mdx({ jsxImportSource: framework })] : [],
+        )
+        if (dev && process.env.NODE_ENV === undefined)
+          t.after(() => {
+            delete process.env.NODE_ENV
+          })
+        if (!dev) {
+          await site.build()
+          const item = report.find((row) => row.path === '/calc/')
+          assert.ok(item.entry && item.chunks.length && item.css.length)
+          assert.match(await site.read('calc/index.html'), /<h1>Calculate<\/h1>/)
+          assert.doesNotMatch(await site.read('help/index.html'), /script|modulepreload/)
+        }
+        const browser = await chromium.launch()
+        t.after(() => browser.close())
+        const server = await site.server(dev)
+        t.after(() => server.close())
+        // The first MDX import can invalidate Vite's optimizer and reload other tabs.
+        const editor = dev && (await browser.newPage())
+        if (editor) {
+          await editor.goto(server.origin + '/base/dashboard', { waitUntil: 'networkidle' })
+          await editor.getByRole('heading', { name: 'App' }).waitFor()
+          await editor.evaluate(() => {
+            window.draft = 'unsaved'
+          })
+        }
+        const page = await browser.newPage()
+        page.setDefaultTimeout(4000)
+        const errors = []
+        page.on('pageerror', (e) => errors.push(e.message))
+        page.on('console', (m) => {
+          if (['error', 'warning'].includes(m.type())) errors.push(m.text())
+        })
+        const res = await page.goto(server.origin + '/base/calc/')
+        if (!res.ok()) assert.fail((await res.text()).slice(0, 1800))
+        const button = page.locator('button')
+        assert.equal(await button.evaluate((b) => getComputedStyle(b).padding), '17px')
+        await button.click()
+        await page.getByText('1', { exact: true }).waitFor()
+        if (editor) {
+          await page.waitForLoadState('networkidle')
+          assert.equal(await editor.evaluate(() => window.draft), 'unsaved')
+        }
+        await page.goto(server.origin + '/base/dashboard')
+        assert.equal(await page.locator('h1').innerText(), 'App')
+        assert.deepEqual(errors, [])
+        await page.close()
+      },
+    )
 test('MDX scan mixes pages, static paths, 404, layouts, data and head without client JS', async (t) => {
   const seen = []
   let report
@@ -153,58 +233,3 @@ test('MDX dev refreshes added, edited, renamed and removed sources', async (t) =
   await unlink(b)
   await wait('/moved/', 404)
 })
-for (const external of [false, true])
-  test(
-    (external ? 'External ' : '') +
-      'MDX hybrid preserves SPA, SSR content, scoped styles and a single interactive page under base',
-    async (t) => {
-      const counter = isVue
-        ? '<script setup>import {ref} from "vue";const n=ref(0)</script><template><button @click="n++">{{n}}</button></template><style scoped>button{padding:17px}</style>'
-        : 'import {useState} from "react";import "./page.css";export default function Counter(){const [n,set]=useState(0);return <button onClick={()=>set(n+1)}>{n}</button>}'
-      let report
-      const site = await fixture(
-        t,
-        {
-          ...spa,
-          ['Counter' + ext]: counter,
-          'page.css': 'button{padding:17px}',
-          'pages/calc.mdx': "import Counter from '../Counter" + ext + "'\n\n# Calculate\n\n<Counter />",
-          'pages/help.mdx': '# Read **offline**',
-        },
-        {
-          dir: 'pages',
-          mdx: external ? 'external' : true,
-          hydrate: ['/calc/'],
-          onPagesResolved(rows) {
-            report = rows
-          },
-        },
-        '/base/',
-        external ? [mdx({ jsxImportSource: framework })] : [],
-      )
-      await site.build()
-      const item = report.find((row) => row.path === '/calc/')
-      assert.ok(item.entry && item.chunks.length && item.css.length)
-      assert.match(await site.read('calc/index.html'), /<h1>Calculate<\/h1>/)
-      assert.doesNotMatch(await site.read('help/index.html'), /script|modulepreload/)
-      const browser = await chromium.launch()
-      t.after(() => browser.close())
-      const server = await site.server(false)
-      t.after(() => server.close())
-      const page = await browser.newPage()
-      page.setDefaultTimeout(4000)
-      const errors = []
-      page.on('pageerror', (e) => errors.push(e.message))
-      page.on('console', (m) => {
-        if (['error', 'warning'].includes(m.type())) errors.push(m.text())
-      })
-      await page.goto(server.origin + '/base/calc/')
-      const button = page.locator('button')
-      assert.equal(await button.evaluate((b) => getComputedStyle(b).padding), '17px')
-      await button.click()
-      await page.getByText('1', { exact: true }).waitFor()
-      await page.goto(server.origin + '/base/dashboard')
-      assert.equal(await page.locator('h1').innerText(), 'App')
-      assert.deepEqual(errors, [])
-    },
-  )

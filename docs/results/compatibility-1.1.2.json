@@ -1,0 +1,91 @@
+{
+  "packages": {
+    "1.1.1": {
+      "sha256": "f3ff6b2ead2f6a5d4a1d954fe554bb94a45edaf436f271fa8f0c14499d548f72",
+      "bytes": 48692
+    },
+    "1.1.2": {
+      "sha256": "fb54388e057615dc2a397d80d366646d27a1908764a5e109d50f16a180aca144",
+      "bytes": 50155
+    }
+  },
+  "checks": {
+    "declarations": {
+      "old": 6,
+      "new": 6,
+      "differences": []
+    },
+    "react-hybrid": {
+      "old": 10,
+      "new": 10,
+      "differences": []
+    },
+    "react-mdx": {
+      "old": 4,
+      "new": 4,
+      "differences": []
+    },
+    "static-blog": {
+      "old": 6,
+      "new": 6,
+      "differences": []
+    },
+    "vue-entries": {
+      "old": 5,
+      "new": 5,
+      "differences": []
+    },
+    "vue-hybrid": {
+      "old": 14,
+      "new": 14,
+      "differences": []
+    },
+    "vue-mdx": {
+      "old": 5,
+      "new": 5,
+      "differences": []
+    }
+  },
+  "testRuns": {
+    "core": {
+      "react": 90,
+      "vue": 64
+    },
+    "browser": {
+      "react": 16,
+      "vue": 15
+    },
+    "apache": {
+      "react": 6,
+      "vue": 6
+    },
+    "paint": {
+      "react": 1,
+      "vue": 1
+    },
+    "isolatedInstall": {
+      "react": 76,
+      "vue": 79
+    },
+    "nginx": {
+      "react": 2,
+      "vue": 2
+    },
+    "alternatePeers": {
+      "react": 41,
+      "vue": 41
+    },
+    "webkit": {
+      "react": 8,
+      "vue": 8
+    },
+    "firefox": {
+      "react": 8,
+      "vue": 8
+    },
+    "repeatedRouteUpdates": {
+      "react": 30,
+      "vue": 20
+    }
+  }
+}

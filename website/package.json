@@ -1,7 +1,7 @@
 {
   "name": "sidepages-website",
   "private": true,
-  "version": "1.1.1",
+  "version": "1.1.2",
   "type": "module",
   "engines": {
     "node": ">=22.22.0"
@@ -33,7 +33,7 @@
     "parse5": "7.3.0",
     "playwright-core": "1.65.1",
     "shiki": "3.23.0",
-    "sidepages": "1.1.1",
+    "sidepages": "1.1.2",
     "typescript": "5.9.3",
     "vite": "8.4.4"
   }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { build } from 'vite'
 import { chromium } from 'playwright-core'
-import { fixture, start, framework, isVue, frameworkPlugin, ext, spa, help } from './fixture.mjs'
+import { fixture, start, framework, isVue, frameworkPlugin, ext, spa, help, home } from './fixture.mjs'
 
 async function browserTest(run) {
   const browser = await chromium.launch()
@@ -431,4 +431,173 @@ test('SPA component edits preserve live state and the current document alongside
   } finally {
     await server.close()
   }
+})
+
+test('SPA imports custom resources through Vite with and without side pages', async (t) => {
+  await browserTest(async (browser) => {
+    for (const withPages of [false, true]) {
+      const site = await fixture(
+        t,
+        {
+          ...spa,
+          ...(withPages ? help : {}),
+          'src/query.graphql': 'query Current { name }',
+          'main.tsx':
+            `import text from './src/query.graphql?raw'
+          import url from './src/query.graphql?url'
+          window.resource={text,url}
+          ` + spa['main.tsx'],
+        },
+        {},
+        '/site/',
+      )
+      for (const dev of [true, false]) {
+        if (!dev) await site.build()
+        const server = await site.server(dev)
+        try {
+          const page = await browser.newPage()
+          page.setDefaultTimeout(5000)
+          const errors = []
+          page.on('response', (r) => {
+            if (r.status() >= 400) errors.push(r.url())
+          })
+          await page.goto(server.origin + '/site/dashboard?raw')
+          // A cold Vite optimizer can restart the document on first load.
+          if (dev) await page.waitForLoadState('networkidle')
+          await page.getByRole('heading', { name: 'App' }).waitFor()
+          const resource = await page.evaluate(() => window.resource)
+          assert.equal(resource.text, 'query Current { name }')
+          assert.match(resource.url, /query.*\.graphql/)
+          assert.equal(
+            await page.evaluate(() => fetch(window.resource.url).then((r) => r.text())),
+            resource.text,
+          )
+          assert.deepEqual(errors, [])
+          await page.close()
+        } finally {
+          await server.close()
+        }
+      }
+    }
+  })
+})
+
+test('static edits refresh the static document and keep unsaved SPA state under a base', async (t) => {
+  const path = 'src/static-pages/'
+  const article = path + 'posts/[slug]'
+  const site = await fixture(
+    t,
+    {
+      ...spa,
+      ...help,
+      ...home,
+      [article + ext]: isVue
+        ? '<script setup>defineProps(["name"])</script><template><h1>{{name}}</h1></template>'
+        : 'export default ({name})=><h1>{name}</h1>',
+      [article + '.data.ts']: `import {name} from '../../shared'
+          export const getStaticPaths=()=>[{params:{slug:'first'}, props:{name}}]`,
+      'src/shared.ts': "export const name='Initial'",
+    },
+    { hydrate: ['/'] },
+    '/site/',
+  )
+  const server = await site.server(true)
+  try {
+    await browserTest(async (browser) => {
+      const app = await browser.newPage()
+      const doc = await browser.newPage()
+      for (const p of [app, doc]) p.setDefaultTimeout(6000)
+      const root = server.origin + '/site/'
+      await app.goto(root + 'dashboard')
+      await app.getByText('App', { exact: true }).waitFor()
+      await app.waitForLoadState('networkidle')
+      const navigations = []
+      app.on('framenavigated', (frame) => navigations.push(frame.url()))
+      await app.evaluate(() => {
+        window.draft = 'unsaved'
+      })
+      for (const [url, file, before, after] of [
+        ['help/', path + 'help' + ext, 'Help', 'Updated'],
+        ['', path + 'index' + ext, 'Home', 'New home'],
+        ['posts/first/', 'src/shared.ts', 'Initial', 'New post'],
+      ]) {
+        await doc.goto(root + url)
+        await doc.getByRole('heading', { name: before }).waitFor()
+        await doc.waitForLoadState('networkidle')
+        const source = join(site.root, file)
+        await writeFile(source, (await readFile(source, 'utf8')).replaceAll(before, after))
+        await doc.getByRole('heading', { name: after }).waitFor()
+        await doc.waitForLoadState('networkidle')
+        assert.deepEqual(navigations, [])
+        assert.equal(await app.evaluate(() => window.draft), 'unsaved')
+      }
+    })
+  } finally {
+    await server.close()
+  }
+})
+
+test('hybrid CSS diagnostics follow actual hydration entries and preserve the configured CSS strategy', async (t) => {
+  await browserTest(async (browser) => {
+    for (const hydrate of [false, ['/calc/']]) {
+      const warnings = []
+      const site = await fixture(
+        t,
+        {
+          ...spa,
+          'main.tsx': `import './shared.css';import './spa.css'
+        document.getElementById('app').innerHTML='<button>Login</button>'
+        document.querySelector('button').onclick=e=>e.target.textContent='Signed in'`,
+          'shared.css': 'button{padding:12px}',
+          'spa.css': 'button{color:green}',
+          'src/static-pages/calc.css': '.calc button{color:red}',
+          ['src/static-pages/calc' + ext]: isVue
+            ? `<script setup>import '../../shared.css';import './calc.css';import {ref} from 'vue';const n=ref(0)</script>
+            <template><div class="calc"><button @click="n++">{{n}}</button></div></template>`
+            : `import '../../shared.css';import './calc.css';import {useState} from 'react'
+            export default function Calc(){const [n,set]=useState(0);return <div className="calc"><button onClick={()=>set(n+1)}>{n}</button></div>}`,
+        },
+        { hydrate },
+        '/',
+        [
+          {
+            name: 'warnings',
+            configResolved(c) {
+              if (!c.build.ssr) c.logger.warn = (m) => warnings.push(m)
+            },
+          },
+        ],
+      )
+      for (const cssCodeSplit of [true, false]) {
+        warnings.length = 0
+        await site.build({ cssCodeSplit })
+        const risk = !!hydrate && !cssCodeSplit
+        const cssWarnings = warnings.filter((m) => m.includes('cssCodeSplit'))
+        assert.equal(cssWarnings.length, Number(risk))
+        if (risk) assert.match(cssWarnings[0], /\/calc\//)
+        const server = await site.server(false)
+        try {
+          const p = await browser.newPage()
+          p.setDefaultTimeout(4000)
+          const button = p.locator('button')
+          await p.goto(server.origin + '/login')
+          assert.equal(await button.evaluate((b) => getComputedStyle(b).color), 'rgb(0, 128, 0)')
+          assert.equal(await button.evaluate((b) => getComputedStyle(b).padding), '12px')
+          const combined = await p.evaluate(() =>
+            [...document.styleSheets].some((s) => [...s.cssRules].some((r) => r.cssText.includes('.calc'))),
+          )
+          assert.equal(combined, risk)
+          await button.click()
+          assert.equal(await button.innerText(), 'Signed in')
+          await p.goto(server.origin + '/calc/')
+          assert.equal(await button.evaluate((b) => getComputedStyle(b).color), 'rgb(255, 0, 0)')
+          await button.click()
+          assert.equal(await button.innerText(), hydrate ? '1' : '0')
+          await p.close()
+        } finally {
+          await server.close()
+        }
+      }
+    }
+  })
 })

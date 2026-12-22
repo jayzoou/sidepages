@@ -1,0 +1,39 @@
+name: React and Vue compatibility
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'examples/**'
+      - 'package*.json'
+      - 'tsconfig*.json'
+      - '.github/workflows/compatibility.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.22.2
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx --no-install playwright-core install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y apache2-bin media-types nginx-light
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:browser
+      - run: npm run test:deploy
+      - run: npm run test:nginx
+        env:
+          NGINX: /usr/sbin/nginx

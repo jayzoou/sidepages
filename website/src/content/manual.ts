@@ -146,6 +146,11 @@ export function source(zh: boolean): Record<Chapter, string> {
         '应用内部用 Router 切换视图，进入静态页用原生链接。子目录部署时链接需要包含 Vite 的 `base`。',
       ) +
       fence('tsx', "<a href={import.meta.env.BASE_URL + 'help/'}>Help</a>") +
+      h('Check existing routes', '检查原有路由') +
+      pick(
+        'Open an existing route from the app, then refresh it and compare the content. A static page at the same URL wins on a direct visit. If the app uses `/#/settings`, keep the SPA at the root. The server never sees the fragment. Exclude static pages from service worker navigation fallbacks.',
+        '先从应用内进入一个旧页面，再刷新并核对内容。同名静态页会在直接访问时优先返回。若应用使用 `/#/settings`，请保留根目录的 SPA 首页，服务器收不到井号后的内容。使用 Service Worker 时，请将静态页排除在导航回退范围外。',
+      ) +
       h('Routing and 404s', '路由与 404') +
       between(api, pick('## Routing and 404s', '## 路由与 404'), pick('## Page hydration', '## 按页水合')) +
       h('Production fallback', '生产环境的回退文件') +

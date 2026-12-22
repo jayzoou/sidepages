@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { chromium, firefox, webkit } from 'playwright-core'
 import { target, publishedManifest } from './target.mjs'
 
-const release = JSON.parse(readFileSync('../docs/results/release-1.1.1.json'))
+const release = JSON.parse(readFileSync('../docs/results/release-1.1.2.json'))
 const benchmark = JSON.parse(readFileSync('../docs/results/release-1.1.json'))
 const readSamples = (file) =>
   readFileSync('../docs/results/' + file, 'utf8')
@@ -41,12 +41,14 @@ const manifest = live ? await publishedManifest() : JSON.parse(readFileSync('dis
 const browser = await { chromium, firefox, webkit }[engine].launch()
 const site = await target()
 const errors = []
+const noScriptFirefox = new WeakSet()
 async function open(width, javaScriptEnabled = true) {
   const p = await browser.newPage({
     viewport: { width, height: 850 },
     javaScriptEnabled,
     colorScheme: width === 768 ? 'dark' : 'light',
   })
+  if (engine === 'firefox' && !javaScriptEnabled) noScriptFirefox.add(p)
   p.setDefaultTimeout(live ? 30000 : 5000)
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('console', (msg) => {
@@ -61,10 +63,13 @@ async function open(width, javaScriptEnabled = true) {
   return p
 }
 async function fit(p) {
-  const width = await p.evaluate(async () => {
-    await document.fonts.ready
-    return document.documentElement.scrollWidth - window.innerWidth
-  })
+  // Firefox can leave page promises pending when scripts are disabled.
+  if (noScriptFirefox.has(p)) await p.waitForLoadState('networkidle')
+  else
+    await p.evaluate(async () => {
+      await document.fonts.ready
+    })
+  const width = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   if (width > 0) errors.push(p.url() + ' overflows by ' + width + 'px at ' + p.viewportSize().width)
 }
 async function visit(p, path, status = 200) {
@@ -83,7 +88,9 @@ async function click(p, selector, path) {
   await fit(p)
 }
 async function output(p, value) {
-  await p.waitForFunction((text) => document.querySelector('output')?.textContent === text, value)
+  const result = p.locator('output')
+  await result.filter({ hasText: value }).waitFor()
+  assert.equal(await result.textContent(), value)
 }
 try {
   console.log(engine, browser.version())

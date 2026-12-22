@@ -79,7 +79,8 @@ export function checkBase(base: string) {
   }
 }
 
-function scope(path: string) {
+/** @internal */
+export function scope(path: string) {
   if (typeof path !== 'string') throw Error('SidePages scope must be a string')
   let value: string
   try {

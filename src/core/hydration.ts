@@ -45,8 +45,11 @@ export function serializeProps(props: Record<string, unknown>, path: string, sou
 
 // Virtual entries contain imports only. Every URL gets its own data in HTML.
 export function clientModule(adapter: Adapter, source: string, dev: boolean) {
+  // Stop Vite's update at this entry. An unhandled change reloads every SPA tab.
+  const page = JSON.stringify(source)
   return `${(dev && adapter.preamble) || ''}
-    import Page from ${JSON.stringify(source)}
+    import Page from ${page}
+    ${dev ? `if (import.meta.hot) import.meta.hot.accept(${page}, () => location.reload())` : ''}
     const root=document.getElementById('sidepages-root')
     const props=JSON.parse(root.nextElementSibling.textContent)
     ${adapter.client}`
