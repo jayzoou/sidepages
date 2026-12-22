@@ -1,0 +1,10 @@
+{
+  "version": "1.2.0",
+  "filename": "sidepages-1.2.0.tgz",
+  "size": 50418,
+  "unpackedSize": 135272,
+  "integrity": "sha512-Xhn1peADz73t+CO06JYSkDb1gCwMes/J2NdiNlEevxnZJtnjiz1HMErNRxVJzExQS/Y1I0vC/1qAjqk6b0csXA==",
+  "sha256": "4dea2fb0ba094deacd2cd3e97ba881625533108631070cd35f5650999e364797",
+  "files": 43,
+  "benchmarkVersion": "1.1.0"
+}

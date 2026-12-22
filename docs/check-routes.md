@@ -1,6 +1,6 @@
 # Check existing SPA URLs and deployed pages
 
-[简体中文](check-routes.zh-CN.md) · [Sample routes](../examples/route-check.json) · [Validation](validation-1.2-rc.zh-CN.md)
+[简体中文](check-routes.zh-CN.md) · [Sample routes](../examples/route-check.json) · [Validation](validation-1.2.zh-CN.md)
 
 An in-app link can still open Settings while a refresh lands on a public HTML page at the same URL. Both can return HTTP 200. SidePages 1.2.0 checks the build, the HTTP response and, optionally, the view after JavaScript runs.
 

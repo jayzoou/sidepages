@@ -1,6 +1,6 @@
 # SidePages 1.2.0-rc.0 候选验收
 
-**状态**　已完成本地候选验收，正式发布待定。分支 `codex/release-1.2.0-rc.0`。本记录采集于首次推送前，未发布正式版。以下记录区分历史样本、候选版本机实测和后续放行条件。
+**历史记录**　本页保留候选分支 `codex/release-1.2.0-rc.0` 的验收过程与当时的发布条件。正式版结果见 [1.2.0 验收记录](validation-1.2.zh-CN.md)。
 
 [项目复盘与投入建议](sidepages-1.2-review.zh-CN.md) · [结构化数据与校验值](results/compatibility-1.2-rc.0.json) · [检查器指南](check-routes.zh-CN.md) · [dev.1 错页实验](validation-1.2-dev.1.zh-CN.md)
 
@@ -76,10 +76,10 @@ SIDEPAGES_FRAMEWORK=vue node tests/spa-audit.mjs
 
 官网使用 HashRouter。实际可用地址是 `/demo/app/#/settings`，直接访问 `/demo/app/settings` 得到 404。`/docs/index.html` 返回 200，没有重定向。两项均不符合 SidePages 的默认托管规则，检查器继续报告。依赖这些重写的项目需要自行配置宿主。
 
-## 正式放行前
+## 后续放行结果
 
-- [ ] 检查最新候选提交的 Linux x86-64 和 Windows CLI 作业。首轮结果不能替代修正后的复验。
-- [ ] 在有登录态、回调、业务详情或旧 Worker 的接入项目中按需核对真实业务。已有环境无法提供的部分应保留明确限制。出现原 SPA 功能回退时暂停放行。
-- [ ] 确定正式版交付方式、更新正式版号和变更记录，复验最终归档、校验值和文档。当前单文件和私有包只供本地验收，未经授权不向外部发送。
+- [x] 修正后的[候选提交](https://github.com/jayzoou/sidepages/actions/runs/51195637542)和[正式提交](https://github.com/jayzoou/sidepages/actions/runs/51197883564)均通过 Linux x86-64 和 Windows CLI 作业。
+- [x] 完成现有公开部署和隔离项目的验收。真实登录态、第三方授权回调和存量客户端的旧 Worker 升级仍需要接入方单独验证。
+- [x] [正式版](validation-1.2.zh-CN.md)通过 npm 发布插件，通过 GitHub Release 提供可校验的单文件 CLI。本地 CLI 测试包保持私有。
 
 **现存边界**　[SPA 审计](../tests/spa-audit.mjs) 与 dev.1 只差版本号。相同地址仍可能因静态首页拦截 Hash、旧 Worker 返回错误文档、关闭 CSS 拆分并引入全局样式、根级动态加载器抛错而受影响。保留路径、资源后缀和编码分隔符也可能与原生 Vite 不同。默认 300 ms 的稳定窗口不能覆盖任意延迟，使用业务就绪信号和关键正文。检查器不执行点击，未覆盖全部异步依赖、第三方样式、搜索收录或真实生产缓存。

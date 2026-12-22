@@ -1,6 +1,6 @@
 # SidePages 1.2.0 · 检查旧路由和部署结果
 
-[示例清单](../examples/route-check.json) · [实现](../scripts/check.mjs) · [回归结果](validation-1.2-rc.zh-CN.md)
+[示例清单](../examples/route-check.json) · [实现](../scripts/check.mjs) · [回归结果](validation-1.2.zh-CN.md)
 
 应用里点击“设置”一切正常，刷新后却出现另一个标题为 Public 的页面。两次都可能返回 HTTP 200。要识别这种问题，需要先明确哪些地址属于原 SPA，然后验证服务器实际交付的文件，最后确认浏览器挂载出了正确的视图。
 

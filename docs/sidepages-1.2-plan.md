@@ -2,7 +2,7 @@
 
 本文记录 1.1.1（`bfedb82`）的调研结果与版本建议。附[复现脚本](../tests/spa-audit.mjs)与[两套框架的原始记录](results/spa-audit-1.1.1.ndjson)。[1.1.2](validation-1.1.2.zh-CN.md) 已修复首批 SPA 接入兼容性问题。[1.1.3](validation-1.1.3.zh-CN.md) 进一步修复了 Vite 启动期间漏掉文件新增事件后持续返回 404 或误入 SPA 的问题。
 
-**当前决策**　`1.2.0-rc.0` 进入本地候选验收。范围、后续投入和发布条件以[项目复盘](sidepages-1.2-review.zh-CN.md)和[候选验收记录](validation-1.2-rc.zh-CN.md)为准。见[检查器指南](check-routes.zh-CN.md)、[示例清单](../examples/route-check.json)、[首轮验收](validation-1.2-dev.zh-CN.md)和[第二轮验收](validation-1.2-dev.1.zh-CN.md)。以下保留当时的调研和规划，未列入候选范围的建议暂不排期。
+**当前决策**　[1.2.0 已发布](validation-1.2.zh-CN.md)，后续转入维护，范围见[项目复盘](sidepages-1.2-review.zh-CN.md)。见[检查器指南](check-routes.zh-CN.md)、[示例清单](../examples/route-check.json)、[首轮验收](validation-1.2-dev.zh-CN.md)和[第二轮验收](validation-1.2-dev.1.zh-CN.md)。以下保留当时的调研和规划，未列入候选范围的建议暂不排期。
 
 ## 决策摘要
 

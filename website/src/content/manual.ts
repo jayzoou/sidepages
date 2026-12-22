@@ -32,6 +32,17 @@ export function source(zh: boolean): Record<Chapter, string> {
   const install = between(readme, pick('## Quick start', '## 快速开始'), '### React')
   const snippets = (kind: 'react' | 'vue') =>
     between(readme, '<!-- sidepages:' + kind + ' -->', '<!-- /sidepages -->')
+  const checkerGuide =
+    '[' +
+    pick('Route checker guide', '检查器使用指南') +
+    '](' +
+    repo +
+    '/blob/' +
+    tag +
+    '/docs/check-routes' +
+    (zh ? '.zh-CN' : '') +
+    '.md)'
+  const checkerDownload = '[GitHub Release](' + repo + '/releases/tag/' + tag + ')'
   const check =
     h('Build and preview', '构建和预览') +
     fence('sh', 'npx vite build\nnpx vite preview') +
@@ -151,6 +162,38 @@ export function source(zh: boolean): Record<Chapter, string> {
         'Open an existing route from the app, then refresh it and compare the content. A static page at the same URL wins on a direct visit. If the app uses `/#/settings`, keep the SPA at the root. The server never sees the fragment. Exclude static pages from service worker navigation fallbacks.',
         '先从应用内进入一个旧页面，再刷新并核对内容。同名静态页会在直接访问时优先返回。若应用使用 `/#/settings`，请保留根目录的 SPA 首页，服务器收不到井号后的内容。使用 Service Worker 时，请将静态页排除在导航回退范围外。',
       ) +
+      h('Detect conflicts before deployment', '部署前发现冲突') +
+      pick('Download `sidepages-check.mjs` and `SHA256SUMS` from ', '从 ') +
+      checkerDownload +
+      pick(
+        '. Verify the checksum, then put the script in `tools/`. Only the plugin ships on npm. Save concrete URLs in `routes.json`, without the Vite base. This example protects a settings screen and a public help page.',
+        ' 下载 `sidepages-check.mjs` 和 `SHA256SUMS`，校验后把脚本放进 `tools/`。npm 只发布插件。请将具体地址写入 `routes.json`，省略 Vite 的部署前缀。下面的示例保护原有设置页和新增的帮助页。',
+      ) +
+      fence(
+        'json',
+        JSON.stringify(
+          {
+            routes: [
+              {
+                url: '/settings',
+                expect: 'spa',
+                view: { selector: 'main h1', text: pick('Settings', '设置') },
+              },
+              { url: '/help/', expect: 'static', hydrate: false },
+            ],
+          },
+          null,
+          2,
+        ),
+      ) +
+      fence('sh', 'npm run build\nnode tools/sidepages-check.mjs --dist dist --routes routes.json') +
+      pick(
+        'The offline check compares routing with the build manifest. For a live check, see ',
+        '离线检查会对照构建清单判断路径归属。线上验证见',
+      ) +
+      makeLink('deployment', pick('deployment', '部署')) +
+      ' · ' +
+      checkerGuide +
       h('Routing and 404s', '路由与 404') +
       between(api, pick('## Routing and 404s', '## 路由与 404'), pick('## Page hydration', '## 按页水合')) +
       h('Production fallback', '生产环境的回退文件') +
@@ -197,6 +240,22 @@ export function source(zh: boolean): Record<Chapter, string> {
       ')',
     deployment:
       body(zh ? deployZH : deployEN) +
+      h('When HTTP 200 shows the wrong page', '返回 HTTP 200 却显示错页') +
+      pick('Use the example in ', '请先按') +
+      makeLink('routing', pick('Routing and SPA', '路由与 SPA')) +
+      pick(
+        '. Run against a trusted host with the exact build you uploaded. Supply only the origin, even for a subdirectory. For the optional browser check, install Chromium and playwright-core.',
+        '准备脚本和地址表。用实际上传的构建目录检查可信站点。即使部署在子目录，`--origin` 也只填协议、主机和可选端口。以下命令启用了可选的浏览器检查。',
+      ) +
+      fence(
+        'sh',
+        'npm install -D playwright-core\nnpx playwright-core install chromium\nnode tools/sidepages-check.mjs --routes routes.json --dist dist --origin https://staging.example.org --browser',
+      ) +
+      pick(
+        'HTTP checks compare the files delivered by the server. Browser checks open and reload routes with a `view`. For async screens, choose a `ready` selector and assert distinctive body text. Keep separate tests for sign-in and clicks. ',
+        'HTTP 检查核对服务器返回的文件。浏览器会直接打开并刷新配置了 `view` 的页面。异步页面可用 `ready` 等待数据加载完成，再断言有辨识度的正文。登录和点击仍需单独测试。参阅',
+      ) +
+      checkerGuide +
       h('GitHub Pages', 'GitHub Pages') +
       pick(
         'Set Vite base to `/your-repo/` for a project site. Upload the contents of dist. Use a real directory index and hash navigation for any demo SPA. Publish 404.html for missing paths.',
@@ -209,6 +268,12 @@ export function source(zh: boolean): Record<Chapter, string> {
         'Inspect the production build first. Development includes the Vite client.',
         '先检查生产构建。开发环境会包含 Vite 客户端。',
       ) +
+      h('A correct title but the wrong content', '标题正确但正文不对') +
+      pick(
+        'Compare the direct visit and reload with the in-app view. Add a body assertion to the route checks and inspect unexpected CDN changes before allowing a difference. ',
+        '对比应用内跳转、直接访问和刷新后的页面。为关键路由补充正文断言。遇到部署差异时，先确认 CDN 改写了哪些文件。参阅',
+      ) +
+      checkerGuide +
       h('The SPA opens instead of a document', '链接进入了 SPA') +
       pick(
         'Use a native anchor. Check the Vite base, generated URLs and host rewrite order.',
@@ -253,7 +318,7 @@ let highlighter: ReturnType<typeof createHighlighter> | undefined
 export async function documentation(zh: boolean): Promise<StaticPath<Article>[]> {
   const high = await (highlighter ??= createHighlighter({
     themes: ['github-dark'],
-    langs: ['ts', 'tsx', 'vue', 'js', 'sh'],
+    langs: ['ts', 'tsx', 'vue', 'js', 'sh', 'json'],
   }))
   const md = new MarkdownIt({
     html: false,

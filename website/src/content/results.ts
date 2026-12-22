@@ -1,7 +1,7 @@
 import standard from '../../../docs/results/1.1-standard.ndjson?raw'
 import incremental from '../../../docs/results/1.1-vue-incremental.ndjson?raw'
 import benchmark from '../../../docs/results/release-1.1.json'
-import release from '../../../docs/results/release-1.1.3.json'
+import release from '../../../docs/results/release-1.2.0.json'
 import packageInfo from '../../node_modules/sidepages/package.json'
 
 // Package size tracks the current release. The historical timings keep their measured version.

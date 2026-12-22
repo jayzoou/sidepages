@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { chromium, firefox, webkit } from 'playwright-core'
 import { target, publishedManifest } from './target.mjs'
 
-const release = JSON.parse(readFileSync('../docs/results/release-1.1.3.json'))
+const release = JSON.parse(readFileSync('../docs/results/release-1.2.0.json'))
 const benchmark = JSON.parse(readFileSync('../docs/results/release-1.1.json'))
 const readSamples = (file) =>
   readFileSync('../docs/results/' + file, 'utf8')

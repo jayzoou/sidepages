@@ -11,7 +11,7 @@ assert.equal(pkg.version, sitePackage.version)
 assert.equal(pkg.version, sitePackage.devDependencies.sidepages)
 assert.equal(lock.version, pkg.version)
 assert.equal(lock.resolved, 'https://registry.npmjs.org/sidepages/-/sidepages-' + pkg.version + '.tgz')
-const release = JSON.parse(readFileSync('../docs/results/release-1.1.3.json'))
+const release = JSON.parse(readFileSync('../docs/results/release-1.2.0.json'))
 assert.equal(pkg.version, release.version)
 assert.equal(lock.integrity, release.integrity)
 assert.equal(site.base, '/sidepages/')
@@ -86,6 +86,19 @@ for (const [path, file] of Object.entries(pages)) {
   }
   if (file === site.notFound) continue
   const zh = path.startsWith('/zh/')
+  if (/\/docs\/(routing|deployment)\/$/.test(path)) {
+    const guide =
+      'https://github.com/jayzoou/sidepages/blob/v' +
+      pkg.version +
+      '/docs/check-routes' +
+      (zh ? '.zh-CN' : '') +
+      '.md'
+    assert.ok(
+      by('a').some((item) => item.href === guide),
+      path + ' checker guide',
+    )
+    assert.ok(html.includes('sidepages-check.mjs'), path + ' standalone CLI')
+  }
   const other = zh ? path.slice(3) : '/zh' + path
   assert.equal(by('html')[0].lang, zh ? 'zh-CN' : 'en')
   assert.ok(by('meta').some((i) => i.name === 'description' && i.content))
