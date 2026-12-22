@@ -1,6 +1,6 @@
 {
   "name": "sidepages",
-  "version": "1.1.3",
+  "version": "1.2.0-dev.0",
   "description": "Add static pages to your React or Vue SPA in one Vite build. Keep your router. Zero application JS on static pages by default, with opt-in page hydration.",
   "type": "module",
   "license": "MIT",
@@ -37,6 +37,7 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsc && node scripts/compact.mjs",
+    "build:check": "npm run build && node scripts/build-check.mjs",
     "typecheck": "npm run build && tsc -p examples/static-blog --noEmit && tsc -p examples/react-hybrid --noEmit && vue-tsc -p examples/vue-hybrid --noEmit && tsc -p examples/react-mdx --noEmit && vue-tsc -p examples/vue-entries --noEmit && vue-tsc -p examples/vue-mdx --noEmit",
     "test": "npm run build && node tests/suite.mjs",
     "test:browser": "npm run build && node tests/suite.mjs browser",

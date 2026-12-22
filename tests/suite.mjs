@@ -9,6 +9,7 @@ for (const framework of ['react', 'vue']) {
         ? readdirSync('tests').filter((name) => name.endsWith('.test.mjs'))
         : [
             'contract.test.mjs',
+            'check.test.mjs',
             'entries.test.mjs',
             'mdx.test.mjs',
             'cache.test.mjs',
@@ -18,7 +19,7 @@ for (const framework of ['react', 'vue']) {
             'vue.mjs',
             'compat.test.mjs',
           ],
-    browser: ['browser.mjs', 'interactive.mjs', 'budget.mjs'],
+    browser: ['browser.mjs', 'interactive.mjs', 'budget.mjs', 'check-browser.mjs'],
     scale: ['scale.test.mjs'],
     deploy: ['deploy.mjs'],
     nginx: ['nginx.mjs'],

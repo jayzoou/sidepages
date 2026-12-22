@@ -1,6 +1,8 @@
 # SidePages 1.2 建议 · 让已有 SPA 能验证接入影响
 
-本文记录 1.1.1（`bfedb82`）的调研结果与版本建议。附[复现脚本](../tests/spa-audit.mjs)与[两套框架的原始记录](results/spa-audit-1.1.1.ndjson)。[1.1.2](validation-1.1.2.zh-CN.md) 已修复首批 SPA 接入兼容性问题。[1.1.3](validation-1.1.3.zh-CN.md) 进一步修复了 Vite 启动期间漏掉文件新增事件后持续返回 404 或误入 SPA 的问题。1.2 的业务 URL 检查仍在规划中。
+本文记录 1.1.1（`bfedb82`）的调研结果与版本建议。附[复现脚本](../tests/spa-audit.mjs)与[两套框架的原始记录](results/spa-audit-1.1.1.ndjson)。[1.1.2](validation-1.1.2.zh-CN.md) 已修复首批 SPA 接入兼容性问题。[1.1.3](validation-1.1.3.zh-CN.md) 进一步修复了 Vite 启动期间漏掉文件新增事件后持续返回 404 或误入 SPA 的问题。
+
+**1.2 开发进度**　首版检查器已可在本地试用，提供受保护地址、构建清单差异、HTTP 内容比对与可选浏览器视图验证。见[使用指南](check-routes.zh-CN.md)、[示例清单](../examples/route-check.json)和[回归结果](validation-1.2-dev.zh-CN.md)。本文其余部分保留原始分析。检查器暂时独立分发，尚未发布。
 
 ## 决策摘要
 

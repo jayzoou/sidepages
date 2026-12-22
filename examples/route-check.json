@@ -1,0 +1,11 @@
+{
+  "staticPrefixes": ["/help/", "/calculator/"],
+  "routes": [
+    { "url": "/dashboard?tab=2", "expect": "spa", "view": { "selector": "h1", "text": "项目控制台" } },
+    { "url": "/settings", "expect": "spa", "view": { "selector": "h1", "text": "应用设置" } },
+    { "url": "/help?from=app#faq", "expect": "static", "text": "帮助文档" },
+    { "url": "/calculator/", "expect": "static", "text": "费用计算器" },
+    { "url": "/help/old/", "expect": "404" },
+    { "url": "/assets/missing.js", "expect": "404" }
+  ]
+}

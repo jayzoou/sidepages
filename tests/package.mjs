@@ -12,7 +12,7 @@ const root = await mkdtemp(join(tmpdir(), 'sidepages-consumer-'))
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const run = (args, cwd) => execFileSync(npm, args, { cwd, encoding: 'utf8' })
 try {
-  run(['run', 'build'], process.cwd())
+  run(['run', 'build:check'], process.cwd())
   const [pack] = JSON.parse(
     run(['pack', '--pack-destination', root, '--ignore-scripts', '--json'], process.cwd()),
   )
@@ -257,7 +257,10 @@ try {
     )
     await checkDependencies(false)
     await mkdir(join(app, 'tests'))
+    await cp('examples/route-check.json', join(app, 'examples/route-check.json'))
+    await cp('local-pack/sidepages-check.mjs', join(app, 'sidepages-check.mjs'))
     const tests = [
+      'check-cli.mjs',
       'contract.test.mjs',
       'entries.test.mjs',
       'mdx.test.mjs',

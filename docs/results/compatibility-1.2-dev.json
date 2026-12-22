@@ -1,0 +1,120 @@
+{
+  "packages": {
+    "1.1.3": {
+      "sha256": "31bbf6c9ec1514e1d6652be70a35418d62d987b624572f1a3dde1b44083f185d",
+      "bytes": 50601
+    },
+    "1.2.0-dev.0": {
+      "sha256": "c5dedb189a5b48ada5a81e88003dafffb770e41e87f843dec640496bdac3568e",
+      "bytes": 50613
+    }
+  },
+  "checks": {
+    "declarations": {
+      "old": 6,
+      "new": 6,
+      "differences": []
+    },
+    "runtime": {
+      "old": 21,
+      "new": 21,
+      "differences": []
+    },
+    "react-hybrid": {
+      "old": 10,
+      "new": 10,
+      "differences": []
+    },
+    "react-mdx": {
+      "old": 4,
+      "new": 4,
+      "differences": []
+    },
+    "static-blog": {
+      "old": 6,
+      "new": 6,
+      "differences": []
+    },
+    "vue-entries": {
+      "old": 5,
+      "new": 5,
+      "differences": []
+    },
+    "vue-hybrid": {
+      "old": 14,
+      "new": 14,
+      "differences": []
+    },
+    "vue-mdx": {
+      "old": 5,
+      "new": 5,
+      "differences": []
+    }
+  },
+  "standalone": {
+    "bytes": 176690,
+    "sha256": "eaad9f8b85f0558427975a1f61bb8fd0c94cb7a7c6e5679178d4461bd7134f84"
+  },
+  "macOS-arm64": {
+    "node": "v22.22.2",
+    "frameworkOrder": [
+      "react",
+      "vue"
+    ],
+    "examples": 6,
+    "core": [
+      105,
+      79
+    ],
+    "browser": [
+      20,
+      19
+    ],
+    "apache": [
+      6,
+      6
+    ],
+    "paint": [
+      1,
+      1
+    ],
+    "isolatedInstall": [
+      85,
+      88
+    ],
+    "nginx": [
+      2,
+      2
+    ],
+    "olderPeers": [
+      48,
+      48
+    ]
+  },
+  "spaAuditDifferences": {
+    "react": [
+      "sidepages"
+    ],
+    "vue": [
+      "sidepages"
+    ]
+  },
+  "wrong200": {
+    "react": {
+      "fixtures": 5,
+      "detected": 5
+    },
+    "vue": {
+      "fixtures": 5,
+      "detected": 5
+    }
+  },
+  "existingWebsite": {
+    "release": "1.1.3",
+    "revision": "59a1656",
+    "staticPages": 46,
+    "hashViews": 2,
+    "missing": 1,
+    "passed": 49
+  }
+}

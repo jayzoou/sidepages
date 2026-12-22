@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { apacheRules } from 'sidepages/deploy'
 import { fixture, framework } from './fixture.mjs'
+import { checkHost } from './check-host.mjs'
 import { deploymentCases, replay } from './replay.mjs'
 
 const httpd = process.env.HTTPD ?? (process.platform === 'darwin' ? '/usr/sbin/httpd' : '/usr/sbin/apache2')
@@ -98,6 +99,7 @@ for (const spec of deploymentCases())
       const server = await serve(site.root, spec.base)
       try {
         await replay(spec, server.origin, {}, (row) => appendFileSync(log, JSON.stringify(row) + '\n'))
+        await checkHost(site, server.origin)
       } finally {
         await server.close()
       }

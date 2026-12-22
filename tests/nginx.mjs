@@ -6,6 +6,7 @@ import { once } from 'node:events'
 import { setTimeout as delay } from 'node:timers/promises'
 import { join } from 'node:path'
 import { fixture, framework } from './fixture.mjs'
+import { checkHost } from './check-host.mjs'
 import { deploymentCases, replay } from './replay.mjs'
 
 // Nginx itself interprets NGINX as a list of inherited socket descriptors.
@@ -61,6 +62,7 @@ http {
         }
       }
       await replay(spec, origin, {}, (row) => console.log(JSON.stringify(row)))
+      await checkHost(site, origin)
     } finally {
       proc.kill('SIGTERM')
       await done
