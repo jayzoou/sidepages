@@ -1,6 +1,6 @@
 # SidePages 1.2 建议 · 让已有 SPA 能验证接入影响
 
-本文记录 1.1.1（`bfedb82`）的调研结果与版本建议。附[复现脚本](../tests/spa-audit.mjs)与[两套框架的原始记录](results/spa-audit-1.1.1.ndjson)。下文建议的 1.1.2 兼容性补丁已实现，修复范围与剩余限制见[1.1.2 验收报告](validation-1.1.2.zh-CN.md)。1.2 的业务 URL 检查仍在规划中。
+本文记录 1.1.1（`bfedb82`）的调研结果与版本建议。附[复现脚本](../tests/spa-audit.mjs)与[两套框架的原始记录](results/spa-audit-1.1.1.ndjson)。[1.1.2](validation-1.1.2.zh-CN.md) 已修复首批 SPA 接入兼容性问题。[1.1.3](validation-1.1.3.zh-CN.md) 进一步修复了 Vite 启动期间漏掉文件新增事件后持续返回 404 或误入 SPA 的问题。1.2 的业务 URL 检查仍在规划中。
 
 ## 决策摘要
 

@@ -55,6 +55,8 @@
 
 ## 发布后复验
 
+> 更新于 1.1.3。下文保留 1.1.2 的实测记录。启动时漏掉新增事件后无法发现页面的问题已在 [1.1.3](validation-1.1.3.zh-CN.md) 修复，刷新目标页面即可复查。
+
 [npm 正式包](https://www.npmjs.com/package/sidepages/v/1.1.2)与从 [v1.1.2](https://github.com/jayzoou/sidepages/releases/tag/v1.1.2) 干净副本重新构建的包逐字节一致。直接从 Registry 安装后，React 76 项、Vue 79 项通过。[官网部署](https://github.com/jayzoou/sidepages/actions/runs/51160055540)完成，46 个公开页面的正文、版本标记、语言链接、脚本数量及站点地图已核对。
 
 **仍有一个开发期限制。** [Linux 工作流的两次运行](https://github.com/jayzoou/sidepages/actions/runs/51163418312)都在 React 的显式入口测试中失败。首次请求得到 404 后，立即创建 `entries()` 返回的新页面，约 3 秒后仍未读到页面。该任务在此停止，后续步骤未执行。

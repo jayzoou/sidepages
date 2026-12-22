@@ -1,6 +1,6 @@
 # SidePages 1.1.3 开发环境兼容性验收
 
-本次只在本地验证候选版本。目标是 Vite 启动时，即使没有收到文件新增事件，用户再次打开新页面也能看到正确正文。没有更新 npm、GitHub Release 或线上官网。
+本版修复 Vite 启动时漏掉文件新增事件后持续返回 404 或显示原 SPA 的问题。React 和 Vue 均验证了下一次访问即可读到正确正文，无需重启开发服务器。
 
 ## 问题与修复
 
@@ -48,8 +48,20 @@ for fw in react vue; do
 done
 ```
 
+## GitHub Actions 发布前验证
+
+[Linux x86-64 工作流](https://github.com/jayzoou/sidepages/actions/runs/51173580564)在[候选提交](https://github.com/jayzoou/sidepages/commit/084aec4a1431108aca0f4e526c37b8828edfd66b)上执行。任务先核对 `uname -sm` 为 `Linux x86_64`，再对 React 和 Vue 各跑 10 轮启动专项，共 100 项全部通过。20 次冷启动中，React 有 7 次、Vue 有 10 次在响应时尚未观察到文件事件，全部返回 200 和预期正文。
+
+类型检查、核心功能、Chromium、Apache、Nginx 和独立安装全部通过，分项数量与上表相同。Linux x86-64 生成的压缩包为 51,120 B，SHA-256 与 Linux ARM64 一致。工作流在推送 `codex/release-*` 分支或手动触发时执行额外的重复测试和独立安装检查。
+
+## 发布后复验
+
+[npm 正式包](https://www.npmjs.com/package/sidepages/v/1.1.3)和 [GitHub Release](https://github.com/jayzoou/sidepages/releases/tag/v1.1.3) 均已标为最新版本。标签指向通过 Linux 检查的 `084aec4`。公开下载地址短暂缓存了 404，恢复后从标准地址下载的文件与发布前验收包、标签源码重新构建的包逐字节一致。[发布记录](results/release-1.1.3.json)包含 SHA-256、npm 完整性校验值和包体积。
+
+从空缓存安装公开版本后，独立的 React 项目通过 84 项，Vue 项目通过 87 项，双语 README 的 6 个快速上手示例全部通过。标签源码重新执行了完整发布检查、Nginx 和较早框架版本测试。两套 SPA 审计记录与发布前一致。官网按锁文件重新安装，43 个文件与公开压缩包逐一匹配，构建检查覆盖 46 个可索引页面和 2,597 处引用。
+
 ## 剩余风险
 
 - **回调开销**。默认混合模式下，未命中的 HTML 请求可能实际属于原 SPA。无法单从 URL 确定入口时，会额外调用一次 `entries()`。回调应轻量、可重复执行。若应用本来就有独立前缀，可设置对应的 `spa.scope`。额外检查失败时混合模式会警告并保留已有回退。首次枚举、构建和纯静态模式仍应暴露配置错误。
 - **恢复边界**。恢复发生在下一次文档请求。若文件监听完全无事件，已打开的标签页不会自动跳转到新页面。目录模式依赖文件系统报告目录修改时间，未覆盖保留时间戳的同步工具和网络盘。外部 API 数据更新、同一路径换源、文件内容修改仍需正常监听或显式刷新。
-- **接入边界**。回归覆盖 Ubuntu ARM64 和 macOS，未在 Linux x86-64、Windows 或外部业务生产环境运行。与 1.1.2 对照的 [SPA 审计](../tests/spa-audit.mjs)除版本号外结果一致。同名路由、接管导航的 Service Worker 和关闭 CSS 拆分后的全局样式，仍需按[接入建议](validation-1.1.2.zh-CN.md#接入前仍要检查)单独验证。
+- **接入边界**。回归覆盖 Ubuntu ARM64、Linux x86-64 和 macOS，未在 Windows 或外部业务生产环境运行。与 1.1.2 对照的 [SPA 审计](../tests/spa-audit.mjs)除版本号外结果一致。同名路由、接管导航的 Service Worker 和关闭 CSS 拆分后的全局样式，仍需按[接入建议](validation-1.1.2.zh-CN.md#接入前仍要检查)单独验证。

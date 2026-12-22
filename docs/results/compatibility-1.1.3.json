@@ -146,5 +146,54 @@
     "indexedPages": 46,
     "references": 2597,
     "releaseMetadata": "1.1.2"
+  },
+  "githubActions": {
+    "url": "https://github.com/jayzoou/sidepages/actions/runs/51173580564/job/158049473581",
+    "commit": "084aec4a1431108aca0f4e526c37b8828edfd66b",
+    "architecture": "Linux x86_64",
+    "startup": {
+      "react": {
+        "rounds": 10,
+        "testsPerRound": 5,
+        "noEventBeforeResponse": 7,
+        "passed": 50
+      },
+      "vue": {
+        "rounds": 10,
+        "testsPerRound": 5,
+        "noEventBeforeResponse": 10,
+        "passed": 50
+      }
+    },
+    "tests": {
+      "frameworkOrder": [
+        "react",
+        "vue"
+      ],
+      "core": [
+        97,
+        71
+      ],
+      "browser": [
+        17,
+        16
+      ],
+      "apache": [
+        6,
+        6
+      ],
+      "nginx": [
+        2,
+        2
+      ],
+      "isolatedInstall": [
+        84,
+        87
+      ]
+    },
+    "package": {
+      "bytes": 51120,
+      "sha256": "992dc23e7c48cafd5c978a295e3e5073b1b2756e30aaab8efe7f370a1005fd82"
+    }
   }
 }

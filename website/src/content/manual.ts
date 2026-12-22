@@ -214,10 +214,10 @@ export function source(zh: boolean): Record<Chapter, string> {
         'Use a native anchor. Check the Vite base, generated URLs and host rewrite order.',
         '使用原生链接。检查 Vite base、生成的 URL 和托管重写顺序。',
       ) +
-      h('A new entry returns 404 in dev', '开发时新增的页面返回 404') +
+      h('A new page shows a 404 or the SPA in dev', '开发时新增页面返回 404 或显示 SPA') +
       pick(
-        'If `entries()` reads generated files, generate them before starting Vite. During the initial directory scan Vite can miss a file addition after the first request. If the route still returns 404, check that `entries()` includes its path and source, then restart the dev server.',
-        '如果 `entries()` 读取自动生成的文件，请先生成文件，再启动 Vite。首次请求后，若目录还在扫描，Vite 可能漏掉新增文件的通知。若新页面持续返回 404，先确认 `entries()` 已列出正确的路径和源文件，再重启开发服务器。',
+        'If Vite misses a file addition during startup, reload the new URL. Since 1.1.3, SidePages rechecks a missing page before returning a cached 404 or the SPA. Verify the page text even on HTTP 200. If the SPA still opens, check the scan directory or the path and source returned by `entries()`, and make sure the URL is outside any dedicated `spa.scope`. Keep `entries()` fast and safe to call repeatedly.',
+        'Vite 启动时可能漏掉文件新增事件。请刷新新页面的地址。自 1.1.3 起，SidePages 在返回缓存的 404 或回退到 SPA 前会复查未命中的页面。即使状态码为 200，也要核对正文。若仍显示 SPA，请核对扫描目录或 `entries()` 返回的路径和源文件，确认地址未落入独立的 `spa.scope`。请保持 `entries()` 轻量且可重复执行。',
       ) +
       h('Unknown hydrate target', '找不到水合页面') +
       pick(
