@@ -136,7 +136,7 @@ interface PageHead {
 
 ## 显式入口
 
-用 `entries` 替代目录扫描。例如把已有帮助页映射到 `/support/`，Vue 项目将文件后缀换成 `.vue`。
+将帮助页映射到 `/support/`，跳过目录扫描。Vue 使用 `.vue`。
 
 ```ts
 pages({
@@ -147,7 +147,9 @@ pages({
 })
 ```
 
-`entries()` 返回 `readonly PageEntry[]` 或对应的 Promise。每次构建枚举一次，开发时增删文件会重新枚举。每项包含 `path`、`source`，可选 `wrap` 和 `head`。`path` 是带首尾斜杠的规范编码路径，省略 base、查询和片段。`source` 和 `wrap` 相对 Vite 根目录。
+`entries()` 返回 `readonly PageEntry[]` 或对应的 Promise。每项包含 `path`、`source`，可选 `wrap` 和 `head`。`path` 是带首尾斜杠的规范编码路径，省略 base、查询和片段。`source` 和 `wrap` 相对 Vite 根目录。
+
+构建只调用一次。开发时增删文件会重新枚举。自 1.1.3 起，独立 `spa.scope` 之外的文档未命中缓存也会复查。回调应轻量且可重复执行。
 
 `entries` 可搭配 `mdx`，与顶层 `dir`、`indexNames`、`wrap`、`resolvePage` 互斥。需要同名数据模块、动态模板或专用 404 时使用目录扫描。
 

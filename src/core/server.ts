@@ -7,7 +7,17 @@ import {
   type PreviewServer,
   type EnvironmentModuleNode,
 } from 'vite'
-import { assetSuffix, requestPath, pageUrl, match, scope, type Manifest, type Options } from './routes.js'
+import {
+  acceptsHtml,
+  assetSuffix,
+  requestPath,
+  pageUrl,
+  match,
+  scope,
+  type Manifest,
+  type Options,
+} from './routes.js'
+import type { PageEntry } from './entries.js'
 import { expand, manifestFile, scan, type Discovery } from './pages.js'
 import { renderPage } from './batch.js'
 import { documentHtml, type Adapter } from './render.js'
@@ -124,18 +134,34 @@ export function dev(
   scriptFor: (source: string) => string,
 ) {
   const { config } = server
-  const discover = () => scan(config, options, adapter.extensions, modules)
+  const discover = (rows?: readonly PageEntry[]) => scan(config, options, adapter.extensions, modules, rows)
   const dir = normalizePath(resolve(config.root, options.dir ?? 'src/static-pages')) + '/'
   const load = (file: string) => server.ssrLoadModule('/' + file.slice(normalizePath(config.root).length + 1))
   const proxy = Object.keys(config.server.proxy ?? {})
   const app = options.spa && scope(options.spa.scope)
   let discovery: Promise<Discovery> | undefined
+  let checking: Promise<readonly PageEntry[]> | undefined
   // Share in-flight enumeration only among requests for the same candidate templates.
   const pending = new Map<string, Promise<Connect.NextHandleFunction>>()
   function invalidate() {
     discovery = undefined
+    checking = undefined
     pending.clear()
     dependencies.clear()
+  }
+  async function recheck() {
+    // Only share concurrent probes. A later request may follow a missed add.
+    const probe = (checking ??= Promise.resolve().then(() => options.entries!()))
+    try {
+      return await probe
+    } catch (error) {
+      if (options.mode === 'static') throw error
+      // A failed extra lookup must not break a previously working SPA route.
+      config.logger.warnOnce('[sidepages] Keeping cached routes after entries() failed: ' + String(error))
+      return []
+    } finally {
+      if (checking === probe) checking = undefined
+    }
   }
   const dependencies = new Set<string>()
   if (!options.entries) server.watcher.add(dir)
@@ -223,27 +249,44 @@ export function dev(
       return
     }
     if (!path) return next()
+    const cached = discovery
     const lookup = (discovery ??= discover())
     void lookup
-      .then((snapshot) => {
+      .then(async (snapshot) => {
         if (lookup !== discovery) return dispatch(req, res, next)
         const canonical = pageUrl(path)
         const parts = canonical === '/' ? [] : canonical.slice(1, -1).split('/').map(decodeURIComponent)
+        const dedicated = app && app !== '/' && canonical.startsWith(app)
         const candidates = options.entries
           ? snapshot.templates
           : snapshot.templates.filter(
               (t) =>
                 !t.error &&
                 t.parts.length === parts.length &&
-                (!t.keys.length || !app || app === '/' || !canonical.startsWith(app)) &&
+                (!t.keys.length || !dedicated) &&
                 (!path.startsWith('/assets/') || t.parts[0] === 'assets') &&
                 t.parts.every((p, i) => p.startsWith('[') || p === parts[i]),
             )
         // A fixed page needs no dynamic enumeration. Builds still validate all collisions.
-        const selected =
-          !options.entries && candidates.some((t) => !t.keys.length)
-            ? candidates.filter((t) => !t.keys.length)
-            : candidates
+        const fixed = !options.entries && candidates.some((t) => !t.keys.length)
+        const selected = fixed ? candidates.filter((t) => !t.keys.length) : candidates
+        // Vite can accept HTTP requests before watching nested files. A file
+        // created during that scan may never produce an add event. Check a
+        // cached miss before returning either a 404 or the SPA document.
+        if (cached && !fixed && !dedicated && acceptsHtml(req.headers.accept ?? '')) {
+          if (options.entries && !snapshot.paths?.has(canonical)) {
+            const rows = await recheck()
+            if (lookup !== discovery) return dispatch(req, res, next)
+            if (rows.some((row) => row.path === canonical)) {
+              invalidate()
+              discovery = discover(rows)
+              return dispatch(req, res, next)
+            }
+          } else if (snapshot.folders?.some((changed) => changed(parts))) {
+            invalidate()
+            return dispatch(req, res, next)
+          }
+        }
         // Key by template, never by arbitrary SPA paths. An unrelated CMS failure
         // cannot block the Vite client, proxy or routes in another namespace.
         const key = options.entries ? 'explicit' : selected.map((t) => t.source).join('\0')
@@ -253,7 +296,7 @@ export function dev(
           pending.set(key, current)
         }
         current.then(
-          (route) => route(req, res, next),
+          (route) => (lookup === discovery ? route(req, res, next) : dispatch(req, res, next)),
           (error) => {
             if (pending.get(key) === current) pending.delete(key)
             next(error)

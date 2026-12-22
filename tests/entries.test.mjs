@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fixture, ext, isVue, spa } from './fixture.mjs'
-import { writeFile, unlink } from 'node:fs/promises'
+import { mkdir, writeFile, unlink } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
@@ -176,8 +176,8 @@ test('dev refreshes entry discovery when watched sources appear and disappear', 
   }
 })
 
-test('entries created during startup are rediscovered on restart even if Vite misses the add event', async (t) => {
-  const { site, file, add } = await entrySite(t)
+test('entries created during startup are discovered without restarting Vite', async (t) => {
+  const { site, file, add, remove } = await entrySite(t)
   const dev = await site.server(true)
   const events = []
   dev.watcher.on('all', (event, path) => {
@@ -186,20 +186,170 @@ test('entries created during startup are rediscovered on restart even if Vite mi
   try {
     assert.equal(await moreStatus(dev), 404)
     await add()
-    const status = await waitForEntry(dev, 200)
+    const status = await moreStatus(dev)
     t.diagnostic('Entry at startup: events=' + JSON.stringify(events) + ', status=' + status)
-    if (events.includes('add')) assert.equal(status, 200)
-    else if (status === 404)
-      t.diagnostic('Known limitation: no add event during the initial scan, restart required')
+    assert.equal(status, 200)
+    await remove()
+    assert.equal(await waitForEntry(dev, 404), 404)
   } finally {
     await dev.close()
   }
-  const restarted = await site.server(true)
-  try {
-    assert.equal(await moreStatus(restarted), 200)
-  } finally {
-    await restarted.close()
-  }
+})
+
+// Make a lost add reproducible even on platforms where the watcher starts quickly.
+const noWatch = {
+  name: 'no-watch',
+  config(config) {
+    config.server.watch = null
+  },
+  configureServer(server) {
+    assert.equal(server.config.server.watch, null)
+  },
+}
+for (const mode of ['static', 'hybrid']) {
+  test('a missed add replaces a cached ' + mode + ' fallback under base', async (t) => {
+    let rows = []
+    let scans = 0
+    const site = await fixture(
+      t,
+      mode === 'static' ? {} : spa,
+      {
+        mode,
+        async entries() {
+          scans++
+          const snapshot = rows
+          await delay(40)
+          return snapshot
+        },
+      },
+      '/site/',
+      [noWatch],
+    )
+    const dev = await site.server(true)
+    t.after(() => dev.close())
+    const get = (path) => fetch(dev.origin + '/site/' + path, { redirect: 'manual' })
+    const checkFallback = async () => {
+      const res = await get('more/')
+      assert.equal(res.status, mode === 'static' ? 404 : 200)
+      const body = await res.text()
+      if (mode === 'hybrid') assert.match(body, /<title>SPA/)
+      assert.doesNotMatch(body, /<h1>Shared/)
+    }
+    await checkFallback()
+    assert.equal(scans, 1)
+    const more = 'generated/Article' + ext
+    await mkdir(join(site.root, 'generated'))
+    await writeFile(join(site.root, more), files[source])
+    rows = [{ source: more, path: '/more/' }]
+    const [short, index, ...hits] = await Promise.all(
+      ['more?q=1', 'more/index.html', 'more/', 'more/?v=2'].map(get),
+    )
+    assert.equal(short.status, 308)
+    assert.equal(short.headers.get('location'), '/site/more/?q=1')
+    assert.equal(index.status, 308)
+    assert.equal(index.headers.get('location'), '/site/more/')
+    for (const res of hits) {
+      assert.equal(res.status, 200)
+      assert.match(await res.text(), /<h1>Shared<\/h1>/)
+    }
+    assert.match(await (await get('more/')).text(), /<h1>Shared<\/h1>/)
+    assert.equal(scans, 2)
+    rows = []
+    await unlink(join(site.root, more))
+    await checkFallback()
+  })
+}
+
+test('an unwatched directory can gain a nested page after the first miss', async (t) => {
+  const site = await fixture(t, spa, {}, '/', [noWatch])
+  const dev = await site.server(true)
+  t.after(() => dev.close())
+  const read = async () => (await fetch(dev.origin + '/docs/more/')).text()
+  assert.match(await read(), /<title>SPA/)
+  const folder = join(site.root, 'src/static-pages/docs')
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, 'more' + ext), files[source])
+  assert.match(await read(), /<h1>Shared<\/h1>/)
+})
+
+test('a missed add in an existing dynamic directory preserves cached unrelated routes', async (t) => {
+  const folder = 'src/static-pages/[lang]/'
+  const site = await fixture(
+    t,
+    {
+      ...spa,
+      [folder + 'more.data.ts']: "export const getStaticPaths = () => [{params:{lang:'en'},props:{}}]",
+      ['src/static-pages/help' + ext]: files[source],
+    },
+    {},
+    '/',
+    [noWatch],
+  )
+  const dev = await site.server(true)
+  t.after(() => dev.close())
+  const read = async (path) => (await fetch(dev.origin + path)).text()
+  assert.match(await read('/en/more/'), /<title>SPA/)
+  await writeFile(join(site.root, folder + 'more' + ext), files[source])
+  assert.match(await read('/help/'), /<h1>Shared<\/h1>/)
+  assert.match(await read('/en/more/'), /<h1>Shared<\/h1>/)
+  assert.match(await read('/de/more/'), /<title>SPA/)
+})
+
+test('an entries recheck cannot take down the SPA or discard a valid page on failure', async (t) => {
+  let calls = 0
+  const site = await fixture(
+    t,
+    { ...spa, ...files },
+    {
+      async entries() {
+        if (++calls === 2) throw Error('temporarily unavailable')
+        return [{ source, path: '/help/' }, ...(calls >= 3 ? [{ source, path: '/more/' }] : [])]
+      },
+    },
+    '/',
+    [noWatch],
+  )
+  const dev = await site.server(true)
+  t.after(() => dev.close())
+  const get = (path, headers = {}) => fetch(dev.origin + path, { headers })
+  assert.match(await (await get('/help/')).text(), /<h1>Shared<\/h1>/)
+  for (const [path, headers] of [
+    ['/api/user'],
+    ['/@vite/client'],
+    ['/file.css'],
+    ['/data', { accept: 'application/json' }],
+    ['/component', { 'sec-fetch-dest': 'script' }],
+  ])
+    await (await get(path, headers)).text()
+  assert.equal(calls, 1)
+  assert.match(await (await get('/login')).text(), /<title>SPA/)
+  assert.match(await (await get('/help/')).text(), /<h1>Shared<\/h1>/)
+  assert.equal(calls, 2)
+  assert.equal(await moreStatus(dev), 200)
+  assert.equal(calls, 3)
+})
+
+test('dedicated SPA deep links do not recheck explicit static entries', async (t) => {
+  let calls = 0
+  const site = await fixture(
+    t,
+    { ...spa, ...files },
+    {
+      spa: { scope: '/app/' },
+      entries() {
+        calls++
+        return [{ source, path: '/help/' }]
+      },
+    },
+    '/base/',
+    [noWatch],
+  )
+  const dev = await site.server(true)
+  t.after(() => dev.close())
+  const read = async (path) => (await fetch(dev.origin + '/base/' + path)).text()
+  assert.match(await read('help/'), /<h1>Shared<\/h1>/)
+  for (const path of ['app/login', 'app/', 'app/account?tab=2']) assert.match(await read(path), /<title>SPA/)
+  assert.equal(calls, 1)
 })
 
 for (const hydrate of [false, true])

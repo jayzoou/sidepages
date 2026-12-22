@@ -136,7 +136,7 @@ Directory options also apply to framework components.
 
 ## Explicit entries
 
-Use `entries` instead of scanning to serve the existing Help component at `/support/`. For Vue, change the extension to `.vue`.
+Map Help to `/support/` without scanning. For Vue use `.vue`.
 
 ```ts
 pages({
@@ -147,7 +147,9 @@ pages({
 })
 ```
 
-`entries()` returns `readonly PageEntry[]` or a promise. It runs once per build and again on file additions or removals in dev. Each entry has `path`, `source` and optional `wrap` and `head`. Use canonical encoded paths with leading and trailing slashes, omitting base, query and fragment. Resolve `source` and `wrap` relative to Vite root.
+`entries()` returns `readonly PageEntry[]` or a promise. Each entry needs `path` and `source`. Optional fields are `wrap` and `head`. Use encoded paths with leading and trailing slashes, without base, query or fragment. Resolve modules from Vite root.
+
+Builds call `entries()` once. Dev repeats it on file additions, removals and, since 1.1.3, document misses outside a dedicated `spa.scope`. Keep it fast and repeatable.
 
 `entries` supports `mdx` and excludes top-level `dir`, `indexNames`, `wrap` and `resolvePage`. Use directory scanning for data files, dynamic templates and the special 404.
 

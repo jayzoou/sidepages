@@ -1,5 +1,10 @@
 # SidePages 更新记录
 
+## 1.1.3
+
+- **Vite dev** — Discover new pages even if Vite misses an add event at startup.
+  修复启动时新增页面持续返回 404 或误入 SPA 的问题。
+
 ## 1.1.2
 
 - **Vite dev** — Pass module requests and custom assets to Vite before page discovery. Fix MDX hydration, scoped SPA fallbacks and static edits reloading SPA tabs. Fixed pages and dedicated SPA prefixes skip unrelated dynamic loaders.

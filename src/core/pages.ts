@@ -1,8 +1,8 @@
 import { inside } from './paths.js'
-import { entryFactory, explicitTemplates, type Modules } from './entries.js'
+import { entryFactory, explicitTemplates, type Modules, type PageEntry } from './entries.js'
 import { serializeProps } from './hydration.js'
 import { validateHead, loadData, parameters, type Template, type ImportData, type PageData } from './data.js'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { normalizePath, type ResolvedConfig } from 'vite'
 import { plan, segment, type Options } from './routes.js'
@@ -15,11 +15,18 @@ export interface Page extends Required<PageData> {
   output: string
   path: string
 }
-export async function scan(config: ResolvedConfig, options: Options, extensions: string[], modules: Modules) {
+export async function scan(
+  config: ResolvedConfig,
+  options: Options,
+  extensions: string[],
+  modules: Modules,
+  entries?: readonly PageEntry[],
+) {
   if (options.entries) {
-    const rows = await options.entries()
+    const rows = entries ?? (await options.entries())
     const templates = explicitTemplates(config.root, rows, modules)
-    return { templates, config, options, modules }
+    const paths = config.command === 'serve' ? new Set(rows.map((row) => row.path)) : undefined
+    return { templates, config, options, modules, paths }
   }
   const create = entryFactory(config.root, modules)
   if (options.mdx) extensions = [...extensions, '.mdx']
@@ -27,7 +34,21 @@ export async function scan(config: ResolvedConfig, options: Options, extensions:
   const dir = resolve(config.root, options.dir ?? 'src/static-pages')
   if (!inside(config.root, dir)) throw Error('Page directory must be inside the Vite root: ' + dir)
   const templates: Template[] = []
+  // Record the directory before reading it, including a not-yet-created root.
+  // Only a document miss needs to check the directories along its URL.
+  const folders: ((parts: string[]) => boolean)[] = []
   function visit(folder: string, dirs: string[]) {
+    if (config.command === 'serve') {
+      const modified = () => statSync(folder, { bigint: true, throwIfNoEntry: false })?.mtimeNs
+      const initial = modified()
+      folders.push(
+        (parts) =>
+          dirs.length <= parts.length &&
+          dirs.every((part, i) => part.startsWith('[') || part === parts[i]) &&
+          initial !== modified(),
+      )
+      if (initial === undefined) return
+    }
     for (const file of readdirSync(folder, { withFileTypes: true }).sort((a, b) =>
       a.name.localeCompare(b.name),
     )) {
@@ -82,7 +103,7 @@ export async function scan(config: ResolvedConfig, options: Options, extensions:
       )
     }
   }
-  if (existsSync(dir)) visit(dir, [])
+  if (config.command === 'serve' || existsSync(dir)) visit(dir, [])
   if (!templates.length && (options.mode === 'static' || (options.dir && skipped))) {
     const message =
       'No static pages in ' +
@@ -97,7 +118,7 @@ export async function scan(config: ResolvedConfig, options: Options, extensions:
     if (options.mode === 'static' && config.command === 'build') throw Error(message)
     config.logger.warnOnce('[sidepages] ' + message)
   }
-  return { templates, options, config, modules }
+  return { templates, options, config, modules, folders }
 }
 
 export type Discovery = Awaited<ReturnType<typeof scan>>

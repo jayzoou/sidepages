@@ -1,5 +1,5 @@
 import { gzipSync } from 'node:zlib'
-import { readFile, readdir, writeFile } from 'node:fs/promises'
+import { readFile, readdir, writeFile, unlink } from 'node:fs/promises'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
@@ -479,6 +479,56 @@ test('SPA imports custom resources through Vite with and without side pages', as
         }
       }
     }
+  })
+})
+
+test('recovering a missed explicit entry keeps a second SPA tab and its draft alive', async (t) => {
+  const source = 'notes/article' + ext
+  let added = false
+  const site = await fixture(
+    t,
+    { ...spa, 'notes/seed.txt': '' },
+    { entries: () => (added ? [{ source, path: '/article/' }] : []) },
+    '/base/',
+    [{ name: 'ignore-generated-files', config: () => ({ server: { watch: { ignored: ['**/notes/**'] } } }) }],
+  )
+  const server = await site.server(true)
+  t.after(() => server.close())
+  await browserTest(async (browser) => {
+    const app = await browser.newPage()
+    const doc = await browser.newPage()
+    const errors = []
+    for (const p of [app, doc]) {
+      p.setDefaultTimeout(6000)
+      p.on('pageerror', (err) => errors.push(err.message))
+    }
+    const root = server.origin + '/base/'
+    await app.goto(root + 'dashboard?tab=2')
+    await doc.goto(root + 'article/')
+    for (const p of [app, doc]) {
+      await p.getByRole('heading', { name: 'App' }).waitFor()
+      await p.waitForLoadState('networkidle')
+    }
+    app.on('framenavigated', (frame) => errors.push(frame.url()))
+    await app.evaluate(() => {
+      window.draft = 'unsaved'
+    })
+    const file = join(site.root, source)
+    await writeFile(
+      file,
+      isVue ? '<template><h1>Article</h1></template>' : 'export default () => <h1>Article</h1>',
+    )
+    added = true
+    await doc.reload()
+    await doc.getByRole('heading', { name: 'Article' }).waitFor()
+    added = false
+    await unlink(file)
+    await doc.reload()
+    await doc.getByRole('heading', { name: 'App' }).waitFor()
+    await doc.waitForLoadState('networkidle')
+    assert.equal(app.url(), root + 'dashboard?tab=2')
+    assert.equal(await app.evaluate(() => window.draft), 'unsaved')
+    assert.deepEqual(errors, [])
   })
 })
 

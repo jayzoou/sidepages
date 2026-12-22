@@ -1,0 +1,150 @@
+{
+  "packages": {
+    "1.1.2": {
+      "sha256": "fb54388e057615dc2a397d80d366646d27a1908764a5e109d50f16a180aca144",
+      "bytes": 50155
+    },
+    "1.1.3": {
+      "sha256": "31bbf6c9ec1514e1d6652be70a35418d62d987b624572f1a3dde1b44083f185d",
+      "bytes": 50601
+    }
+  },
+  "checks": {
+    "declarations": {
+      "old": 6,
+      "new": 6,
+      "differences": []
+    },
+    "react-hybrid": {
+      "old": 10,
+      "new": 10,
+      "differences": []
+    },
+    "react-mdx": {
+      "old": 4,
+      "new": 4,
+      "differences": []
+    },
+    "static-blog": {
+      "old": 6,
+      "new": 6,
+      "differences": []
+    },
+    "vue-entries": {
+      "old": 5,
+      "new": 5,
+      "differences": []
+    },
+    "vue-hybrid": {
+      "old": 14,
+      "new": 14,
+      "differences": []
+    },
+    "vue-mdx": {
+      "old": 5,
+      "new": 5,
+      "differences": []
+    }
+  },
+  "platforms": {
+    "macOS arm64": {
+      "node": "22.22.2",
+      "vite": "8.4.4",
+      "zlib": "1.2.12",
+      "bytes": 50601,
+      "sha256": "31bbf6c9ec1514e1d6652be70a35418d62d987b624572f1a3dde1b44083f185d",
+      "spaInitialGzipBytes": {
+        "react": [
+          128279,
+          128279
+        ],
+        "vue": [
+          37181,
+          37181
+        ]
+      }
+    },
+    "Ubuntu 24.04.5 arm64": {
+      "node": "22.22.2",
+      "vite": "8.4.4",
+      "zlib": "1.3.1-e00f703",
+      "bytes": 51120,
+      "sha256": "992dc23e7c48cafd5c978a295e3e5073b1b2756e30aaab8efe7f370a1005fd82",
+      "spaInitialGzipBytes": {
+        "react": [
+          128454,
+          128454
+        ],
+        "vue": [
+          37181,
+          37181
+        ]
+      }
+    }
+  },
+  "sharedResults": {
+    "examples": 6,
+    "frameworkOrder": [
+      "react",
+      "vue"
+    ],
+    "core": [
+      97,
+      71
+    ],
+    "browser": [
+      17,
+      16
+    ],
+    "apache": [
+      6,
+      6
+    ],
+    "paint": [
+      1,
+      1
+    ],
+    "isolatedInstall": [
+      84,
+      87
+    ],
+    "nginx": [
+      2,
+      2
+    ],
+    "olderPeers": [
+      48,
+      48
+    ]
+  },
+  "linuxStartup": {
+    "react": {
+      "rounds": 20,
+      "testsPerRound": 5,
+      "noEventBeforeResponse": 0,
+      "passed": 100
+    },
+    "vue": {
+      "rounds": 20,
+      "testsPerRound": 5,
+      "noEventBeforeResponse": 13,
+      "passed": 100
+    }
+  },
+  "macBrowserChecks": {
+    "webkit": [
+      8,
+      8
+    ],
+    "firefox": [
+      8,
+      8
+    ]
+  },
+  "website": {
+    "unchangedFiles": 64,
+    "indexedPages": 46,
+    "references": 2597,
+    "releaseMetadata": "1.1.2"
+  }
+}

@@ -1,6 +1,8 @@
 name: React and Vue compatibility
 
 on:
+  push:
+    branches: ['codex/release-*']
   pull_request:
     paths:
       - 'src/**'
@@ -31,9 +33,24 @@ jobs:
       - run: npx --no-install playwright-core install --with-deps chromium
       - run: sudo apt-get update && sudo apt-get install -y apache2-bin media-types nginx-light
       - run: npm run typecheck
+      - name: Verify file discovery during Vite startup on Linux x86-64
+        if: github.event_name != 'pull_request'
+        run: |
+          uname -sm
+          test "$(uname -sm)" = "Linux x86_64"
+          for fw in react vue; do
+            for round in {1..10}; do
+              echo "$fw startup run $round"
+              SIDEPAGES_FRAMEWORK="$fw" node --test --test-reporter=spec \
+                --test-name-pattern='entries created during startup|missed add replaces|unwatched directory|watched sources appear' \
+                tests/entries.test.mjs
+            done
+          done
       - run: npm test
       - run: npm run test:browser
       - run: npm run test:deploy
       - run: npm run test:nginx
         env:
           NGINX: /usr/sbin/nginx
+      - run: npm run test:package
+        if: github.event_name != 'pull_request'
