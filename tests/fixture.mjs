@@ -91,5 +91,5 @@ export async function start(config, dev = false, proxy) {
     ? await (await createServer({ ...config, server: address })).listen()
     : await preview({ ...config, preview: address })
   const origin = 'http://127.0.0.1:' + server.httpServer.address().port
-  return { origin, close: () => server.close() }
+  return { origin, watcher: server.watcher, close: () => server.close() }
 }

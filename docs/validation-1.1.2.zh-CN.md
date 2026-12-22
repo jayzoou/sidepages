@@ -53,7 +53,17 @@
 
 **复测方法。** 在装好依赖、Chromium 和 Apache 的机器上运行 `npm run release:check`，另跑 `npm run test:nginx`、`npm run test:versions`。先执行 `npm run build`，再分别运行 `node tests/spa-audit.mjs` 和 `SIDEPAGES_FRAMEWORK=vue node tests/spa-audit.mjs` 可重建两行观察记录。该脚本保留风险反例，成功退出只表示记录完成。
 
-新增 [PR 工作流](../.github/workflows/compatibility.yml)，检查类型、核心功能、浏览器、Apache 和 Nginx。仅在本地验证命令和 YAML 结构，未触发 GitHub 托管运行。
+## 发布后复验
+
+[npm 正式包](https://www.npmjs.com/package/sidepages/v/1.1.2)与从 [v1.1.2](https://github.com/jayzoou/sidepages/releases/tag/v1.1.2) 干净副本重新构建的包逐字节一致。直接从 Registry 安装后，React 76 项、Vue 79 项通过。[官网部署](https://github.com/jayzoou/sidepages/actions/runs/51160055540)完成，46 个公开页面的正文、版本标记、语言链接、脚本数量及站点地图已核对。
+
+**仍有一个开发期限制。** [Linux 工作流的两次运行](https://github.com/jayzoou/sidepages/actions/runs/51163418312)都在 React 的显式入口测试中失败。首次请求得到 404 后，立即创建 `entries()` 返回的新页面，约 3 秒后仍未读到页面。该任务在此停止，后续步骤未执行。
+
+在 macOS 上切换至 Node 文件监听后端，1.1.1 和 1.1.2 都能复现。失败时只观察到 `change` 或没有事件，缺少 `add`，此前的路由表仍在使用。重启 Vite 后可以读到新增页面。首轮 Linux 日志没有文件事件记录，无法仅凭其断言失败确定原因。
+
+建议在启动 Vite 前生成文件。若遇到持续的 404，先核对 `entries()` 返回值，再重启开发服务器。此现象涉及开发时的文件监听。生产构建会重新读取入口。
+
+发布后的[入口测试](../tests/entries.test.mjs)区分两种情况。目录已纳入监听时，要求请求依次返回 404、带正确正文的 200、404。启动后立即写入时，单独记录事件和响应，收到 `add` 必须刷新，且重启后必须能读到页面。未收到 `add` 时的 404 会在日志中标明，恢复测试通过不代表漏事件已修复。此补充没有更改 1.1.2 的运行代码。上表保留标签版本的用例数。
 
 ## 接入前仍要检查
 
