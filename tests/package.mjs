@@ -70,6 +70,43 @@ try {
         (f.path.startsWith('examples/') && f.path !== 'examples/nginx/hybrid.conf'),
     ),
   )
+  const [cli] = JSON.parse(
+    run(
+      ['pack', '--pack-destination', root, '--ignore-scripts', '--json'],
+      join(process.cwd(), 'local-pack/cli'),
+    ),
+  )
+  assert.equal(cli.name, 'sidepages-check')
+  assert.equal(cli.version, pkg.version)
+  assert.deepEqual(cli.files.map((item) => item.path).sort(), [
+    'LICENSE',
+    'README.md',
+    'package.json',
+    'sidepages-check.mjs',
+  ])
+  const cliPath = join(root, cli.filename)
+  const isolated = join(root, 'cli')
+  await mkdir(isolated)
+  await writeFile(
+    join(isolated, 'package.json'),
+    JSON.stringify({ private: true, scripts: { verify: 'sidepages-check' } }),
+  )
+  run(['install', '--offline', '--ignore-scripts', '--no-fund', '--no-audit', cliPath], isolated)
+  const lockfile = JSON.parse(await readFile(join(isolated, 'package-lock.json'), 'utf8'))
+  assert.deepEqual(Object.keys(lockfile.packages), ['', 'node_modules/sidepages-check'])
+  const verify = (...args) => run(['run', '--silent', 'verify', '--', ...args], isolated)
+  assert.equal(verify('--version').trim(), pkg.version)
+  assert.match(verify('--help'), /--strict/)
+  const single = await readFile('local-pack/sidepages-check.mjs')
+  assert(single.equals(await readFile(join(isolated, 'node_modules/sidepages-check/sidepages-check.mjs'))))
+  console.log(
+    cli.filename,
+    cli.size,
+    'bytes, sha256',
+    createHash('sha256')
+      .update(await readFile(cliPath))
+      .digest('hex'),
+  )
   const { devDependencies } = pkg
 
   for (const framework of ['react', 'vue']) {
@@ -224,6 +261,12 @@ try {
     const metrics = JSON.parse(execFileSync(process.execPath, ['probe.mjs'], { cwd: app, encoding: 'utf8' }))
     assert.match(await readFile(join(app, 'dist/sample/index.html'), 'utf8'), /sidepages-root/)
     assert.doesNotMatch(await readFile(join(app, 'dist/index.html'), 'utf8'), /<script/)
+    await writeFile(
+      join(isolated, 'routes.json'),
+      JSON.stringify({ routes: [{ url: '/sample/', expect: 'static' }] }),
+    )
+    const args = ['--routes', join(isolated, 'routes.json'), '--dist', join(app, 'dist'), '--json']
+    assert.equal(JSON.parse(verify(...args)).ok, true)
     run(['exec', '--offline', '--', 'tsc', '--noEmit'], app)
     const browser = await chromium.launch()
     try {
@@ -251,6 +294,7 @@ try {
     const router = vue ? 'vue-router' : 'react-router-dom'
     install(
       '--save-dev',
+      cliPath,
       '@mdx-js/rollup@' + devDependencies['@mdx-js/rollup'],
       router + '@' + devDependencies[router],
       'playwright-core@' + devDependencies['playwright-core'],
@@ -258,7 +302,6 @@ try {
     await checkDependencies(false)
     await mkdir(join(app, 'tests'))
     await cp('examples/route-check.json', join(app, 'examples/route-check.json'))
-    await cp('local-pack/sidepages-check.mjs', join(app, 'sidepages-check.mjs'))
     const tests = [
       'check-cli.mjs',
       'contract.test.mjs',
@@ -289,18 +332,21 @@ try {
     )
   }
   if (process.argv.includes('--keep')) {
-    const output = join('releases', pack.version, pack.filename)
-    await mkdir(dirname(output), { recursive: true })
-    try {
-      await writeFile(output, tarball, { flag: 'wx' })
-    } catch (err) {
-      if (err.code !== 'EEXIST') throw err
-      assert.ok(
-        (await readFile(output)).equals(tarball),
-        'Different tarball already exists. Choose an empty output directory or archive the earlier candidate first.',
-      )
+    for (const artifact of [pack, cli]) {
+      const output = join('releases', pack.version, artifact.filename)
+      const bytes = await readFile(join(root, artifact.filename))
+      await mkdir(dirname(output), { recursive: true })
+      try {
+        await writeFile(output, bytes, { flag: 'wx' })
+      } catch (err) {
+        if (err.code !== 'EEXIST') throw err
+        assert.ok(
+          (await readFile(output)).equals(bytes),
+          'Different tarball already exists. Choose an empty output directory or archive the earlier candidate first.',
+        )
+      }
+      console.log('Verified local tarball:', output)
     }
-    console.log('Verified local tarball:', output)
   }
 } finally {
   await rm(root, { recursive: true, force: true, maxRetries: 3 })

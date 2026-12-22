@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
-import { symlink, writeFile } from 'node:fs/promises'
+import { symlink, unlink, writeFile } from 'node:fs/promises'
 import { fixture, spa, home, help, ext, isVue } from './fixture.mjs'
 import { checkRoutes } from '../scripts/check/index.mjs'
 
@@ -121,6 +121,28 @@ test('diff reports deleted page going to SPA, only warnings for undeclared chang
   assert.equal((await checkRoutes({ dist: dist(site), config, previous })).ok, false)
 })
 
+test('an independent publishing list catches new pages missing from both manifests despite HTTP 200', async (t) => {
+  const site = await fixture(t, { ...spa, ...help })
+  await site.build()
+  const previous = JSON.parse(await site.read('sidepages.json'))
+  const server = await site.server(false)
+  t.after(() => server.close())
+  const config = { routes: [route('/help/', 'static')] }
+  const snapshot = { dist: dist(site), previous, config }
+  const old = await checkRoutes(snapshot)
+  assert.ok(old.ok)
+  assert.deepEqual(old.warnings, [])
+  const added = '/guides/new-article/'
+  const fallback = await fetch(server.origin + added, { headers: { accept: 'text/html' } })
+  assert.equal(fallback.status, 200)
+  assert.match(await fallback.text(), /<title>SPA/)
+  config.routes.push(route(added, 'static'))
+  const current = await checkRoutes(snapshot)
+  assert.equal(current.ok, false)
+  assert.deepEqual(current.warnings, [])
+  assert.match(current.results[1].issues.join(), /Expected static, got spa/)
+})
+
 test('preview checks GET, HEAD, redirect destination, MIME, entry scripts, text, assets and 404', async (t) => {
   const site = await fixture(
     t,
@@ -165,6 +187,8 @@ test('HTTP 200 catches static home as login, SPA as article, stale HTML, stale s
   const shell = await site.read('__spa.html'),
     article = await site.read('help/index.html'),
     landing = await site.read('index.html')
+  const css = article.match(/href="([^"]+\.css)"/)[1]
+  const style = await site.read(css.slice(1))
   const endpoints = {
     '/login': landing,
     '/help/': shell,
@@ -180,6 +204,7 @@ test('HTTP 200 catches static home as login, SPA as article, stale HTML, stale s
   const requests = []
   const origin = await serve(t, (req, res) => {
     requests.push(req.url)
+    if (req.url === css) return res.writeHead(200, { 'content-type': 'text/css' }).end(style)
     res.setHeader(
       'content-type',
       req.url === '/mime' || req.url === '/status.txt' ? 'text/plain' : 'text/html',
@@ -338,4 +363,186 @@ test('a declared body marker cannot be satisfied by head, scripts, hidden nodes 
     report.results.map((r) => r.issues.length),
     [1, 0],
   )
+})
+
+test('CSS from the build is checked once per URL, including HEAD, without following injected URLs', async (t) => {
+  const site = await fixture(t, spa, {}, '/site/')
+  await site.build()
+  const html =
+    '<base href="/site/"><link rel="StyleSheet" href="theme.css?key=SECRET"><link rel="stylesheet" href="https://cdn.invalid/other.css"><link rel="stylesheet" href="/outside.css"><template><link rel="stylesheet" href="inert.css"></template><h1>App</h1>'
+  await writeFile(join(dist(site), 'index.html'), html)
+  await writeFile(join(dist(site), 'theme.css'), 'h1{}')
+  let scenario = 'ok'
+  const seen = []
+  const origin = await serve(t, (req, res) => {
+    seen.push([req.method, req.url])
+    if (req.url.startsWith('/site/theme.css')) {
+      const status = scenario === 'head' && req.method === 'HEAD' ? 500 : 200
+      return res
+        .writeHead(status, { 'content-type': scenario === 'mime' ? 'text/html' : 'text/css' })
+        .end(scenario === 'old' ? 'h1{display:none}' : 'h1{}')
+    }
+    res
+      .writeHead(200, { 'content-type': 'text/html' })
+      .end(scenario === 'injected' ? html.replace('theme.css', 'evil.css') : html)
+  })
+  const run = () =>
+    checkRoutes({
+      dist: dist(site),
+      origin,
+      config: { routes: [route('/user/1', 'spa'), route('/other', 'spa')] },
+    })
+  const report = await run()
+  assert.equal(report.ok, true)
+  assert.deepEqual(
+    seen.filter(([, path]) => path.includes('.css')),
+    [
+      ['GET', '/site/theme.css?key=SECRET'],
+      ['HEAD', '/site/theme.css?key=SECRET'],
+    ],
+  )
+  assert.equal(report.results[0].styles[0].path, '/site/theme.css?…')
+  assert.doesNotMatch(JSON.stringify(report), /SECRET/)
+  for (const [mode, pattern] of [
+    ['head', /Stylesheet .*HEAD expected/],
+    ['old', /Stylesheet .*bytes/],
+    ['mime', /Stylesheet .*MIME/],
+    ['injected', /HTML/],
+  ]) {
+    scenario = mode
+    for (const row of (await run()).results) assert.match(row.issues.join(), pattern)
+  }
+  assert(!seen.some(([, path]) => path.includes('evil.css')))
+})
+
+test('only listed deployment differences warn, while content, scripts, unknown meta and strict mode fail', async (t) => {
+  const site = await fixture(t, spa)
+  await site.build()
+  const html = '<html><head><script src="/entry.js"></script></head><body><p>Account</p></body></html>'
+  await writeFile(join(dist(site), 'index.html'), html)
+  await writeFile(join(dist(site), 'entry.js'), 'boot()')
+  const updated = html.replace('<script', '<meta name="edge-region" content="SECRET"><script nonce="SECRET"')
+  let doc = updated,
+    js = 'boot()\n/* edge */\n'
+  const origin = await serve(t, (req, res) => {
+    const script = req.url === '/entry.js'
+    res.writeHead(200, { 'content-type': script ? 'text/javascript' : 'text/html' }).end(script ? js : doc)
+  })
+  const deployment = { ignoreNonce: true, ignoreMeta: ['edge-region'], scriptComments: ['edge'] }
+  const config = { routes: [route('/', 'spa')], deployment }
+  const run = (strict = false) => checkRoutes({ dist: dist(site), origin, config, strict })
+  const report = await run()
+  assert(report.ok)
+  assert.deepEqual(
+    report.warnings.map((w) => w.kind),
+    ['html-metadata', 'script-comment'],
+  )
+  assert.equal(report.results[0].responses[0].matchesBuild, false)
+  assert.doesNotMatch(JSON.stringify(report), /SECRET/)
+  assert.match((await run(true)).results[0].issues[0], /Deployment HTML differs/)
+  for (const change of [
+    updated.replace('Account', 'Login'),
+    updated.replace('edge-region', 'unexpected'),
+    updated.replace('<meta', '<meta http-equiv="refresh"'),
+    updated.replace('src=', 'onload="changed()" src='),
+    updated.replace('</head>', '<script>extra()</script></head>'),
+  ]) {
+    doc = change
+    assert.equal((await run()).ok, false)
+  }
+  doc = updated
+  for (const change of ['boot()\n/* unknown */\n', 'fail()\n/* edge */\n', 'boot()\n/* edge */\nrun()']) {
+    js = change
+    assert.match((await run()).results[0].issues.join(), /script .*bytes/)
+  }
+})
+
+test('invalid view and deployment controls fail before contacting a host', async (t) => {
+  const site = await fixture(t, spa)
+  await site.build()
+  const one = { selector: 'h1', text: 'App' }
+  const check = (view, deployment) =>
+    checkRoutes({ dist: dist(site), config: { routes: [{ ...route('/', 'spa'), view }], deployment } })
+  for (const view of [
+    { assertions: [] },
+    { assertions: [one, {}] },
+    { ...one, assertions: [one] },
+    { ...one, ready: '' },
+    { ...one, unobstructed: 1 },
+    { ...one, timeoutMs: 100 },
+    { ...one, stableMs: -1 },
+  ]) {
+    await assert.rejects(check(view), /Invalid route/)
+  }
+  for (const policy of [
+    { ignoreMeta: 'a' },
+    { ignoreNonce: 'true' },
+    { scriptComments: ['*/boot()/*'] },
+    { ignoreAll: true },
+  ]) {
+    await assert.rejects(check(one, policy), /deployment/)
+  }
+})
+
+test('offline checks catch a lost page, an SPA shell under a static URL and missing JS and CSS', async (t) => {
+  const site = await fixture(t, { ...spa, ...help }, { hydrate: ['/help/'] }, '/site/')
+  await site.build()
+  const root = dist(site)
+  const run = () => checkRoutes({ dist: root, config: { routes: [route('/help', 'static')] } })
+  const file = join(root, 'help/index.html')
+  const original = await site.read('help/index.html')
+  await writeFile(file, await site.read('index.html'))
+  assert.match((await run()).results[0].issues.join(), /SPA fallback/)
+  await writeFile(file, '  ')
+  assert.match((await run()).results[0].issues.join(), /Empty/)
+  await unlink(file)
+  assert.match((await run()).results[0].issues.join(), /Missing output/)
+  await writeFile(file, original)
+  const good = await run()
+  assert.ok(good.ok)
+  const { entries, styles } = good.results[0]
+  assert.ok(entries.length && styles.length)
+  for (const item of [entries[0], styles[0]]) {
+    assert.deepEqual(item.responses, [])
+    await unlink(join(root, item.path.slice('/site/'.length)))
+  }
+  const bad = await run()
+  assert.match(bad.results[0].issues.join(), /Missing script/)
+  assert.match(bad.results[0].issues.join(), /Missing stylesheet/)
+})
+
+test('static routes can require SidePages hydration independently of their text', async (t) => {
+  const site = await fixture(t, { ...spa, ...home, ...help }, { hydrate: ['/help/'] })
+  await site.build()
+  const routes = [
+    { ...route('/help', 'static', 'Help'), hydrate: true },
+    { ...route('/', 'static', 'Home'), hydrate: false },
+  ]
+  const run = () => checkRoutes({ dist: dist(site), config: { routes } })
+  assert.ok((await run()).ok)
+  const file = join(dist(site), 'index.html')
+  await writeFile(
+    file,
+    (await site.read('index.html')).replace(
+      '</body>',
+      '<script type="module">void 0</script><template><div id="sidepages-root"></div></template></body>',
+    ),
+  )
+  assert.ok((await run()).ok)
+  for (const rule of routes) rule.hydrate = !rule.hydrate
+  const bad = await run()
+  for (const row of bad.results) assert.match(row.issues.join(), /hydration/)
+  const interactive = await site.read('help/index.html')
+  routes[0].hydrate = true
+  for (const broken of [
+    interactive.replace('type="application/json">', 'type="application/json">!'),
+    interactive.replace('type="module"', 'type="text/plain"'),
+  ]) {
+    await writeFile(join(dist(site), 'help/index.html'), broken)
+    assert.match((await run()).results[0].issues.join(), /Missing SidePages hydration/)
+  }
+  routes[0].hydrate = 'false'
+  await assert.rejects(run(), /Invalid route/)
+  routes[0] = { ...route('/login', 'spa'), hydrate: true }
+  await assert.rejects(run(), /Invalid route/)
 })

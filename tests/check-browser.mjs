@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
-import { fixture, spa, help } from './fixture.mjs'
+import { fixture, spa, help, isVue } from './fixture.mjs'
 import { router, settings, worker } from './router-fixture.mjs'
 import { checkRoutes } from '../scripts/check/index.mjs'
 import { verifyView } from '../scripts/check/verify.mjs'
@@ -16,7 +16,7 @@ async function open(t, files) {
   t.after(() => browser.close())
   return { dist: join(site.root, 'dist'), browser, origin: server.origin }
 }
-const heading = (text) => ({ selector: 'h1', text })
+const heading = (text) => ({ selector: 'h1', text, timeoutMs: 1600 })
 
 test('in-app Settings works but refresh gets a static 200, reported before deployment', async (t) => {
   const { dist, browser, origin } = await open(t, { 'main.tsx': router(false), ...settings })
@@ -81,4 +81,145 @@ test('old worker serves the SPA for Help with status 200 while direct HTTP still
   assert.equal(observed.browser[0].worker, true)
   assert.equal(observed.browser[0].status, 200)
   assert.match(observed.issues.join(), /wrong rendered view.*Service Worker/)
+})
+
+function asyncApp() {
+  const render = isVue
+    ? `
+ import { createApp, h, ref } from 'vue'
+ const state=ref('Empty')
+ createApp({render:()=>h('main',{'data-ready':state.value!=='Empty'||undefined},[
+   h('h1','Projects'), h('p',state.value)
+ ])}).mount('#app')
+ const update=value=>state.value=value
+ `
+    : `
+ import { createRoot } from 'react-dom/client'
+ const root=createRoot(document.getElementById('app'))
+ const update=value=>root.render(<main data-ready={value!=='Empty'||undefined}><h1>Projects</h1><p>{value}</p></main>)
+ update('Empty')
+ `
+  return (
+    render +
+    `
+ const path=location.pathname
+ if(path==='/delayed') fetch('/api/list').then(r=>r.text()).then(update)
+ else if(path==='/xhr'){
+   const xhr=new XMLHttpRequest()
+   xhr.open('GET','/api/list')
+   xhr.onload=()=>update(xhr.responseText)
+   xhr.send()
+ }
+ else if(path==='/timer') setTimeout(()=>update('Expected'),460)
+ else if(path==='/flash') setTimeout(()=>update('Different'),120)
+ else if(path==='/alternate'){
+   setInterval(()=>update(document.querySelector('p')?.innerText==='Expected'?'Different':'Expected'),90)
+ }
+ else if(path==='/covered') {
+   update('Expected')
+   document.head.insertAdjacentHTML('beforeend','<style>body::before{content:"Offline";position:fixed;inset:0;z-index:100;background:white}</style>')
+ }
+ else if(path==='/poll'){
+   update('Expected')
+   fetch('/api/long')
+ }
+ else update('Different')
+ `
+  )
+}
+
+const detail = (text) => ({ selector: 'p', text })
+const full = {
+  assertions: [{ selector: 'h1', text: 'Projects' }, detail('Expected')],
+  timeoutMs: 1300,
+  stableMs: 200,
+}
+
+test('pending fetch and XHR cannot pass on an early empty state, including on reload', async (t) => {
+  const { dist, browser, origin } = await open(t, { 'main.tsx': asyncApp() })
+  const intercept = {
+    async newPage() {
+      const p = await browser.newPage()
+      await p.route('**/api/list', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 510))
+        await route.fulfill({ body: 'Different' })
+      })
+      return p
+    },
+  }
+  const routes = ['/delayed', '/xhr', '/flash'].map((url) => ({
+    url,
+    expect: 'spa',
+    view: { ...detail('Empty'), timeoutMs: 1200 },
+  }))
+  const report = await checkRoutes({ dist, browser: intercept, origin, config: { routes } })
+  for (const row of report.results) {
+    assert.equal(row.issues.length, 2)
+    for (const view of row.browser) {
+      assert.equal(view.status, 200)
+      assert.deepEqual(view.assertions, ['text'])
+      assert.equal(view.matchesView, false)
+    }
+  }
+})
+
+test('readiness and all markers must hold together, including after refresh and with background polling', async (t) => {
+  const { dist, browser, origin } = await open(t, { 'main.tsx': asyncApp() })
+  const ready = 'main[data-ready]'
+  const routes = [
+    ['/timer', { ...full, ready }],
+    ['/stale', { ...full, ready }],
+    ['/stale', { ...full, ready: '#never' }],
+    ['/alternate', full],
+    ['/poll', { ...full, ready }],
+    ['/poll', full],
+  ].map(([url, view]) => ({ url, view, expect: 'spa' }))
+  const intercept = {
+    async newPage() {
+      const p = await browser.newPage()
+      await p.route('**/api/long', () => {})
+      return p
+    },
+  }
+  const report = await checkRoutes({ dist, browser: intercept, origin, config: { routes } })
+  assert.deepEqual(
+    report.results.map((r) => r.issues.length),
+    [0, 2, 2, 2, 0, 2],
+  )
+  for (const view of report.results[1].browser) assert.deepEqual(view.assertions, ['ok', 'text'])
+  assert.match(report.results[2].issues.join(), /not ready/)
+  assert.match(report.results[5].issues.join(), /pending requests/)
+  assert.doesNotMatch(JSON.stringify(report), /Expected|Different|#never/)
+})
+
+test('an overlay above correct text is detected without clicking, and screenshots require an explicit callback', async (t) => {
+  const { dist, browser, origin } = await open(t, { 'main.tsx': asyncApp() })
+  const capture = []
+  const routes = ['/timer', '/covered', '/covered'].map((url, i) => ({
+    url,
+    expect: 'spa',
+    view: { ...full, unobstructed: i !== 1 },
+  }))
+  const report = await checkRoutes({
+    dist,
+    browser,
+    origin,
+    config: { routes },
+    screenshot: async (page, index, action) => {
+      capture.push([index, action])
+      return 'example.png'
+    },
+  })
+  assert.deepEqual(
+    report.results.map((r) => r.issues.length),
+    [0, 0, 2],
+  )
+  assert.deepEqual(capture, [
+    [3, 'open'],
+    [3, 'reload'],
+  ])
+  for (const result of report.results[2].browser) {
+    assert.equal(result.screenshot, 'example.png')
+    assert.deepEqual(result.assertions, ['covered', 'covered'])
+  }
 })

@@ -1,0 +1,304 @@
+{
+  "version": "1.2.0-rc.0",
+  "platform": "darwin-arm64",
+  "node": "v22.22.2",
+  "vite": "8.4.4",
+  "chromium": "159.0.8154.6",
+  "checks": {
+    "order": [
+      "react",
+      "vue"
+    ],
+    "examples": 6,
+    "core": [
+      111,
+      85
+    ],
+    "browser": [
+      23,
+      22
+    ],
+    "apache": [
+      6,
+      6
+    ],
+    "paint": [
+      1,
+      1
+    ],
+    "consumer": [
+      85,
+      88
+    ],
+    "nginx": [
+      2,
+      2
+    ],
+    "older": [
+      48,
+      48
+    ],
+    "watch": {
+      "roundsPerFramework": 10,
+      "testsPerRound": 5
+    },
+    "spaAuditVsDev1": {
+      "changedFields": [
+        "sidepages"
+      ]
+    },
+    "examplesVs113": {
+      "declarations": {
+        "old": 6,
+        "new": 6,
+        "differences": []
+      },
+      "runtime": {
+        "old": 21,
+        "new": 21,
+        "differences": [
+          "core/server.js"
+        ]
+      },
+      "react-hybrid": {
+        "old": 10,
+        "new": 10,
+        "differences": []
+      },
+      "react-mdx": {
+        "old": 4,
+        "new": 4,
+        "differences": []
+      },
+      "static-blog": {
+        "old": 6,
+        "new": 6,
+        "differences": []
+      },
+      "vue-entries": {
+        "old": 5,
+        "new": 5,
+        "differences": []
+      },
+      "vue-hybrid": {
+        "old": 14,
+        "new": 14,
+        "differences": []
+      },
+      "vue-mdx": {
+        "old": 5,
+        "new": 5,
+        "differences": []
+      }
+    }
+  },
+  "localArtifacts": {
+    "sidepages-1.2.0-rc.0.tgz": {
+      "bytes": 50610,
+      "sha256": "388fb90478793a0d0ace2a2787ec01878411ddbeb26018f1253bf0a01697b357"
+    },
+    "sidepages-check-1.2.0-rc.0.tgz": {
+      "bytes": 58650,
+      "sha256": "8d85298dc67edc1f98e0e061a7f4f6ded23a35b0965ef9bb8acf34f5adecb6c3"
+    },
+    "sidepages-check.mjs": {
+      "bytes": 182657,
+      "sha256": "4bcdb9b0679e21a8c125195b9a762df50de448454e353aff6879507dbb220a4a"
+    }
+  },
+  "cleanBuilds": {
+    "hook-share2": {
+      "files": 76,
+      "differencesVs113": 0,
+      "matchesRebuildWithPriorDist": false
+    },
+    "hook-unchanged": {
+      "files": 72,
+      "differencesVs113": 0,
+      "matchesRebuildWithPriorDist": false
+    },
+    "hook-mixed": {
+      "files": 76,
+      "differencesVs113": 0,
+      "matchesRebuildWithPriorDist": false
+    },
+    "vue-side": {
+      "files": 28,
+      "differencesVs113": 0,
+      "matchesRebuildWithPriorDist": true
+    },
+    "vue-jump": {
+      "files": 49,
+      "differencesVs113": 0,
+      "matchesRebuildWithPriorDist": true
+    }
+  },
+  "offline": {
+    "old-vs-old": {
+      "routes": 56,
+      "failures": 0,
+      "warnings": 0
+    },
+    "dev1-mixed": {
+      "routes": 60,
+      "failures": 0,
+      "warnings": 0
+    },
+    "new-vs-old": {
+      "routes": 60,
+      "failures": 4,
+      "warnings": 0
+    },
+    "old-arsenal": {
+      "routes": 1356,
+      "failures": 2,
+      "warnings": 0
+    },
+    "mixed": {
+      "routes": 60,
+      "failures": 4,
+      "warnings": 0
+    },
+    "fixed": {
+      "routes": 60,
+      "failures": 0,
+      "warnings": 0
+    },
+    "language": {
+      "routes": 60,
+      "failures": 0,
+      "warnings": 0
+    },
+    "vue": {
+      "routes": 9,
+      "failures": 0,
+      "warnings": 0
+    },
+    "vue-app": {
+      "routes": 9,
+      "failures": 0,
+      "warnings": 0
+    },
+    "legal": {
+      "routes": 3,
+      "failures": 0,
+      "warnings": 0
+    },
+    "latest": {
+      "routes": 1356,
+      "failures": 0,
+      "warnings": 0
+    }
+  },
+  "loopbackHTTP": {
+    "mixed": {
+      "routes": 60,
+      "failures": 4
+    },
+    "fixed": {
+      "routes": 60,
+      "failures": 0
+    },
+    "language": {
+      "routes": 60,
+      "failures": 0
+    },
+    "vue": {
+      "routes": 9,
+      "failures": 0
+    },
+    "vue-app": {
+      "routes": 9,
+      "failures": 0
+    },
+    "legal": {
+      "routes": 3,
+      "failures": 0
+    },
+    "latest": {
+      "routes": 1356,
+      "failures": 0
+    },
+    "fallback-200": {
+      "routes": 60,
+      "failures": 1
+    },
+    "wrong-body-200": {
+      "routes": 9,
+      "failures": 1
+    }
+  },
+  "interactions": {
+    "hook-share2": {
+      "widths": [
+        390,
+        1280
+      ],
+      "open": 200,
+      "reload": 200,
+      "visible": true,
+      "root": 1,
+      "lang": null,
+      "copy": true,
+      "theme": true
+    },
+    "hook-mixed": {
+      "widths": [
+        390,
+        1280
+      ],
+      "open": 200,
+      "reload": 200,
+      "visible": true,
+      "root": 0,
+      "lang": null,
+      "copy": false,
+      "theme": false
+    },
+    "hook-unchanged": {
+      "widths": [
+        390,
+        1280
+      ],
+      "open": 200,
+      "reload": 200,
+      "visible": true,
+      "root": 0,
+      "lang": "en",
+      "copy": true,
+      "theme": true
+    },
+    "vue-side": {
+      "widths": [
+        390,
+        1280
+      ],
+      "open": 200,
+      "reload": 200,
+      "visible": true,
+      "root": 0,
+      "lang": "en",
+      "app": "/platforms",
+      "returnTitle": "Supported Platforms"
+    },
+    "vue-jump": {
+      "widths": [
+        390,
+        1280
+      ],
+      "open": 200,
+      "reload": 200,
+      "visible": true,
+      "root": 1,
+      "lang": "en",
+      "app": "/platforms",
+      "returnTitle": "Supported Platforms"
+    }
+  },
+  "pending": [
+    "linux-x64",
+    "windows-cli",
+    "production-hosting",
+    "authenticated-flows"
+  ]
+}

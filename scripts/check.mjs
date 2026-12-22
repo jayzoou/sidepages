@@ -1,14 +1,33 @@
 import { parseArgs } from 'node:util'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { resolve } from 'node:path'
+import { resolve, basename } from 'node:path'
 import { checkRoutes } from './check/index.mjs'
 
-const usage = `node sidepages-check.mjs --routes routes.json [--dist dist] [--previous old/sidepages.json]
-  [--sources pages.json] [--origin https://staging.example.org] [--browser] [--json]
+import pkg from '../package.json' with { type: 'json' }
+
+const usage = `sidepages-check --routes routes.json [--dist dist] [--previous old/sidepages.json]
+  [--sources pages.json] [--origin https://staging.example.org] [--browser] [--strict] [--json]\n  [--screenshots private-directory] [--version] [--help]
 
 Routes use paths without Vite base. Only --origin enables network checks.
 {"routes":[{"url":"/login","expect":"spa"},{"url":"/help/","expect":"static","text":"Help"}]}`
+
+function screenshots(dir) {
+  let folder
+  return async (page, index, action) => {
+    if (!folder) {
+      await mkdir(dir, { recursive: true })
+      folder = await mkdtemp(resolve(dir, 'sidepages-'))
+    }
+    const name = index + '-' + action + '.png'
+    await writeFile(resolve(folder, name), await page.screenshot({ timeout: 5000 }), {
+      flag: 'wx',
+      mode: 0o600,
+    })
+    return basename(folder) + '/' + name
+  }
+}
 
 function read(file) {
   try {
@@ -46,6 +65,8 @@ function print(report) {
       console.log(' ', res.method, res.path, res.status ?? '-', res.location ?? res.mime ?? '')
     for (const entry of row.entries)
       console.log('  script', entry.path, entry.responses.map((r) => r.method + ' ' + r.status).join(', '))
+    for (const css of row.styles)
+      console.log('  stylesheet', css.path, css.responses.map((r) => r.method + ' ' + r.status).join(', '))
     for (const view of row.browser ?? [])
       console.log(
         ' ',
@@ -53,6 +74,7 @@ function print(report) {
         view.status ?? '-',
         view.worker ? '(Service Worker)' : '',
         view.matchesView ? 'view matched' : 'view not confirmed',
+        view.screenshot ?? '',
       )
     for (const issue of row.issues) console.log(' ', issue)
   }
@@ -80,8 +102,14 @@ async function run() {
       browser: flag,
       json: flag,
       help: flag,
+      version: flag,
+      strict: flag,
+      screenshots: string,
     },
   })
+  if (values.version) return console.log(pkg.version)
+  if (values.screenshots !== undefined && (!values.browser || !values.origin || !values.screenshots.trim()))
+    throw Error('--screenshots requires a private directory, --browser and --origin')
   if (values.help) return console.log(usage)
   if (!values.routes) throw Error(usage)
   const config = read(values.routes)
@@ -89,11 +117,25 @@ async function run() {
   try {
     if (values.browser && values.origin) {
       const local = createRequire(resolve('package.json'))
-      browser = await local('playwright-core').chromium.launch()
+      let chromium
+      try {
+        chromium = local('playwright-core').chromium
+      } catch {
+        throw Error('Install playwright-core in the current project to use --browser')
+      }
+      try {
+        browser = await chromium.launch()
+      } catch {
+        throw Error(
+          'Cannot launch Chromium. Check the environment and run npx playwright-core install chromium',
+        )
+      }
     }
     const report = await checkRoutes({
       dist: values.dist ?? 'dist',
       config,
+      strict: values.strict,
+      screenshot: values.screenshots && screenshots(values.screenshots),
       previous: values.previous !== undefined ? read(values.previous) : undefined,
       sources: values.sources !== undefined ? read(values.sources) : undefined,
       origin: values.origin,

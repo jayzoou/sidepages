@@ -58,3 +58,31 @@ jobs:
         if: github.event_name != 'pull_request'
       - run: npm run test:versions
         if: github.event_name != 'pull_request'
+
+  windows-cli:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.22.2
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:check
+      - run: npm run build:examples
+      - name: Install the private CLI offline and check both builds from a path with spaces
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'sidepages consumer'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          $archive = npm.cmd pack ./local-pack/cli --ignore-scripts --silent --pack-destination $dir
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm.cmd install --prefix $dir --offline --ignore-scripts --no-fund --no-audit (Join-Path $dir $archive)
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($framework in 'react', 'vue') {
+            & (Join-Path $dir 'node_modules/.bin/sidepages-check.cmd') --dist "examples/$framework-hybrid/dist" --routes examples/route-check.json
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }

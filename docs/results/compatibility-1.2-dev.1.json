@@ -1,0 +1,103 @@
+{
+  "version": "1.2.0-dev.1",
+  "platform": "darwin-arm64",
+  "node": "v22.22.2",
+  "checks": {
+    "order": [
+      "react",
+      "vue"
+    ],
+    "examples": 6,
+    "core": [
+      108,
+      82
+    ],
+    "browser": [
+      23,
+      22
+    ],
+    "apache": [
+      6,
+      6
+    ],
+    "paint": [
+      1,
+      1
+    ],
+    "consumer": [
+      85,
+      88
+    ],
+    "nginx": [
+      2,
+      2
+    ],
+    "older": [
+      48,
+      48
+    ]
+  },
+  "packages": {
+    "sidepages": {
+      "bytes": 50613,
+      "sha256": "68348e3bdc18d897f2086db59ed1924b45d7bea64e0884994ff57db721ab4045",
+      "files": 43
+    },
+    "sidepages-check": {
+      "bytes": 58218,
+      "sha256": "356678e8134765eab867650621a07ded7df9b13669fe40bea37eb1639cd54953",
+      "files": 4
+    }
+  },
+  "field": {
+    "react": {
+      "normal": 16,
+      "withView": 12,
+      "conflictsCaught": 3,
+      "wrong200": 10,
+      "detected": {
+        "http": 6,
+        "title": 8,
+        "configured": 10
+      },
+      "benign": 5,
+      "strictFailures": 3,
+      "configuredFailures": 0,
+      "configuredWarnings": 3,
+      "reloadOnlyDetected": true
+    },
+    "vue": {
+      "normal": 16,
+      "withView": 13,
+      "conflictsCaught": 3,
+      "wrong200": 10,
+      "detected": {
+        "http": 6,
+        "title": 8,
+        "configured": 10
+      },
+      "benign": 5,
+      "strictFailures": 3,
+      "configuredFailures": 0,
+      "configuredWarnings": 3,
+      "reloadOnlyDetected": true
+    }
+  },
+  "delayed": {
+    "pendingRequestMs": [
+      600,
+      1500,
+      2300
+    ],
+    "detected": 3,
+    "healthyPassed": 1,
+    "lateOverlayMs": 1100,
+    "defaultMisses": 2,
+    "detectedWithReady": 2,
+    "detectedWithLongerWindow": 2
+  },
+  "reactProduction": {
+    "pages": 42,
+    "views": 10
+  }
+}

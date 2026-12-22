@@ -10,6 +10,7 @@ import {
 import {
   acceptsHtml,
   assetSuffix,
+  isAsset,
   requestPath,
   pageUrl,
   match,
@@ -96,7 +97,7 @@ function middleware(
           res.writeHead(404).end()
           return
         }
-        if (/\.[^/]+$/.test(path) || path.startsWith('assets/') || !manifest.notFound) return next()
+        if (isAsset('/' + path) || !manifest.notFound) return next()
         return void serve(manifest.notFound, false, 404, req, res, next).catch(next)
       }
       if (result.kind === 'static' || result.kind === 'spa')

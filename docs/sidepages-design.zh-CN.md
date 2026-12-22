@@ -2,7 +2,7 @@
 
 > Add static pages to a Vite + React or Vue app.
 
-**1.0 交付版**　项目名称为 **SidePages**，仓库名和 npm 包名统一使用 `sidepages`。本文保留产品目标、设计依据和分阶段路线。正式接口见 [1.0 API](zh-CN/api.md)，升级步骤见[迁移说明](zh-CN/migration.md)，测试条件和发布状态见[验收报告](validation-1.0-final.zh-CN.md)。尚未发布至 npm。
+**1.0 历史设计**　项目名称为 **SidePages**，仓库名和 npm 包名统一使用 `sidepages`。本文保留产品目标、设计依据和分阶段路线。正式接口见 [1.0 API](zh-CN/api.md)，升级步骤见[迁移说明](zh-CN/migration.md)，测试条件和发布状态见[验收报告](validation-1.0-final.zh-CN.md)。当前产品边界、投入建议和 1.2 候选状态见[项目复盘](sidepages-1.2-review.zh-CN.md)。
 
 **产品定位**　SidePages 是一个为 Vite 应用添加静态页面的轻量插件。开发者注册插件、添加页面文件后，原有 SPA 继续使用自己的入口和路由。访问静态页时，浏览器直接收到完整正文，默认不下载应用 JS。
 

@@ -1,5 +1,5 @@
 import { digest, documentInfo, spaces } from './document.mjs'
-import { setTimeout as delay } from 'node:timers/promises'
+export { verifyView } from './view.mjs'
 
 export function label(path) {
   return path.replace(/\?.*?(?=#|$)/, '?…').replace(/#.*$/, '#…')
@@ -67,17 +67,38 @@ export async function verifyHttp(origin, target, rule, baseline, row, known) {
         if (baseline.mime && !baseline.mime.split('|').includes(seen.mime))
           issues.push('Expected MIME ' + baseline.mime + ', received ' + (seen.mime || '(none)'))
         if (!baseline.document) {
-          if (baseline.hash !== digest(body)) issues.push('Asset bytes differ from build')
+          seen.matchesBuild = baseline.hash === digest(body)
+          if (!seen.matchesBuild) {
+            // Only a configured, standalone trailing block comment may follow the exact build bytes.
+            const end = baseline.length
+            const allowed =
+              baseline.comments?.length &&
+              body.length > end &&
+              digest(body.subarray(0, end)) === baseline.hash &&
+              baseline.comments.some((comment) =>
+                body.subarray(end).equals(Buffer.from('\n/* ' + comment + ' */\n')),
+              )
+            if (allowed) row.differences.push({ kind: 'script-comment', path: seen.path })
+            else issues.push('Asset bytes differ from build')
+          }
           continue
         }
         const doc = documentInfo(body)
         seen.scripts = doc.scripts.map(scriptLabel)
+        seen.styles = doc.styles.map(scriptLabel)
         seen.matchesBuild = doc.fingerprint === baseline.document.fingerprint
-        if (!seen.matchesBuild) {
+        if (
+          !seen.matchesBuild &&
+          baseline.policy &&
+          documentInfo(body, baseline.policy).fingerprint === baseline.normalized
+        ) {
+          row.differences.push({ kind: 'html-metadata', path: seen.path })
+        } else if (!seen.matchesBuild) {
           seen.servedFile = known.get(doc.fingerprint)
           const scripts = JSON.stringify(doc.scripts) !== JSON.stringify(baseline.document.scripts)
+          const wrong = seen.servedFile || scripts || doc.text !== baseline.document.text
           issues.push(
-            'Wrong HTML for ' +
+            (wrong ? 'Wrong HTML for ' : 'Deployment HTML differs for ') +
               row.prediction.file +
               (seen.servedFile ? ', received ' + seen.servedFile : '') +
               (scripts ? ' (entry scripts differ)' : ' (document differs)') +
@@ -94,71 +115,54 @@ export async function verifyHttp(origin, target, rule, baseline, row, known) {
   }
 }
 
-// Resolve scripts from the trusted local document only. Never request a URL
-// injected by a broken deployment, nor follow third-party script sources.
-export async function verifyScripts(origin, base, target, scripts, read, cache, row) {
-  for (const src of new Set(scripts)) {
-    const url = new URL(src, origin + target.final)
-    if (url.origin !== origin || !url.pathname.startsWith(base) || !/\.[cm]?js$/i.test(url.pathname)) continue
-    const path = url.pathname + url.search
-    if (!cache.has(path)) {
-      const check = { path: label(path), responses: [], issues: [] }
-      const file = decodeURIComponent(url.pathname.slice(base.length))
-      const bytes = read(file)
-      if (!bytes) check.issues.push('Missing entry script in build')
-      else
-        await verifyHttp(
-          origin,
-          { start: path, final: path },
-          { expect: 'asset' },
-          {
-            mime: 'text/javascript|application/javascript|application/ecmascript|text/ecmascript',
-            hash: digest(bytes),
-          },
-          check,
-        )
-      cache.set(path, check)
-    }
-    const check = cache.get(path)
-    row.entries.push(check)
-    for (const issue of check.issues) row.issues.push('Entry script ' + check.path + ' ' + issue)
-  }
-}
-
-// A correct SPA shell cannot prove that the router actually showed the right
-// view. A caller can also pass an existing Playwright page controlled by a SW.
-export async function verifyView(page, origin, target, rule, row) {
-  const expected = origin + target.final + target.hash
-  row.browser = []
-  for (const action of ['open', 'reload']) {
-    const check = { action }
-    row.browser.push(check)
-    try {
-      const options = { waitUntil: 'load', timeout: 10000 }
-      const response =
-        action === 'open'
-          ? await page.goto(origin + target.start + target.hash, options)
-          : await page.reload(options)
-      check.status = response?.status()
-      check.worker = response?.fromServiceWorker()
-      if (check.status !== (rule.expect === '404' ? 404 : 200))
-        row.issues.push(action + ' browser status mismatch')
-      const node = page.locator(rule.view.selector)
-      await node.waitFor({ state: 'visible', timeout: 5000 })
-      // A lazy route can initially display a loading label in the same element.
-      const deadline = Date.now() + 3000
-      do {
-        check.matchesView = spaces(await node.innerText({ timeout: 3000 })) === spaces(rule.view.text)
-        if (check.matchesView) break
-        await delay(100)
-      } while (Date.now() < deadline)
-      if (!check.matchesView || !(await node.isVisible())) {
-        check.matchesView = false
-        row.issues.push(action + ' wrong rendered view' + (check.worker ? ' (Service Worker)' : ''))
+// Only use URLs from the trusted local build, never from the received document.
+export async function verifyAssets(origin, base, target, document, read, cache, policy, row) {
+  // Resolve relative paths offline without contacting any host.
+  const host = origin ?? 'https://local.invalid'
+  const root = new URL(document.base ?? '', host + target.final)
+  for (const [kind, sources] of [
+    ['script', document.scripts],
+    ['stylesheet', document.styles],
+  ]) {
+    const css = kind === 'stylesheet'
+    for (const src of new Set(sources)) {
+      if (!css && src.startsWith('inline:')) continue
+      const url = new URL(src, root)
+      if (
+        url.origin !== host ||
+        !url.pathname.startsWith(base) ||
+        (!css && !/\.[cm]?js$/i.test(url.pathname))
+      )
+        continue
+      const path = url.pathname + url.search
+      const key = kind + ' ' + path
+      if (!cache.has(key)) {
+        const check = { path: label(path), responses: [], issues: [], differences: [] }
+        const file = decodeURIComponent(url.pathname.slice(base.length))
+        const bytes = read(file)
+        if (!bytes) check.issues.push('Missing ' + kind + ' in build')
+        else if (origin)
+          await verifyHttp(
+            origin,
+            { start: path, final: path },
+            { expect: 'asset' },
+            {
+              mime: css
+                ? 'text/css'
+                : 'text/javascript|application/javascript|application/ecmascript|text/ecmascript',
+              hash: digest(bytes),
+              length: bytes.length,
+              comments: css ? undefined : policy?.scriptComments,
+            },
+            check,
+          )
+        cache.set(key, check)
       }
-      if (upper(page.url()) !== upper(expected)) row.issues.push(action + ' browser URL changed')
-    } catch {
-      row.issues.push(action + ' navigation failed or expected element is not uniquely visible')
+      const check = cache.get(key)
+      ;(css ? row.styles : row.entries).push(check)
+      row.differences.push(...check.differences)
+      for (const issue of check.issues)
+        row.issues.push((css ? 'Stylesheet ' : 'Entry script ') + check.path + ' ' + issue)
     }
   }
 }

@@ -146,6 +146,7 @@ test('HTML negotiation and dotted deep links work across dev, preview and Fetch'
         ['releases/v1.2', '*/*', 200],
         ['real.doe', 'text/html', 200],
         ['help/none.x', 'text/html', 404],
+        ['help/v1.2', 'text/html', 404],
         ['app/data.JSON', 'text/html', 404],
         ['file.css', 'text/html', 404],
         ['dashboard', 'application/json,text/html;q=0, */*;q=1', 404],
@@ -160,6 +161,7 @@ test('HTML negotiation and dotted deep links work across dev, preview and Fetch'
           assert.equal(response.status, status, path + ' ' + accept)
           const html = await response.text()
           if (path === 'real.doe') assert.equal(html, 'exact file')
+          else if (path.startsWith('help/')) assert.match(html, /Custom missing/)
           else if (status === 200) assert.match(html, /<title>SPA/)
           else assert.doesNotMatch(html, /<title>SPA/)
         }
