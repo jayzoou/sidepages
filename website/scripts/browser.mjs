@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chromium, firefox, webkit } from 'playwright-core'
 import { target, publishedManifest } from './target.mjs'
+import { buildFiles } from './verify.mjs'
+import { observePage } from './browser-check.mjs'
 
 const release = JSON.parse(readFileSync('../docs/results/release-1.2.0.json'))
 const benchmark = JSON.parse(readFileSync('../docs/results/release-1.1.json'))
@@ -37,10 +39,16 @@ const expected = [
 ]
 const live = process.argv.includes('--live')
 const engine = process.argv.slice(2).find((s) => s !== '--live') || 'chromium'
-const manifest = live ? await publishedManifest() : JSON.parse(readFileSync('dist/sidepages.json'))
+const manifest = JSON.parse(readFileSync('dist/sidepages.json'))
+const read = buildFiles(manifest)
+if (live) await publishedManifest(manifest)
 const browser = await { chromium, firefox, webkit }[engine].launch()
 const site = await target()
-const errors = []
+const checks = new WeakMap()
+async function closePage(p) {
+  await checks.get(p).flush()
+  await p.close()
+}
 const noScriptFirefox = new WeakSet()
 async function open(width, javaScriptEnabled = true) {
   const p = await browser.newPage({
@@ -50,16 +58,7 @@ async function open(width, javaScriptEnabled = true) {
   })
   if (engine === 'firefox' && !javaScriptEnabled) noScriptFirefox.add(p)
   p.setDefaultTimeout(live ? 30000 : 5000)
-  p.on('pageerror', (e) => errors.push(e.message))
-  p.on('console', (msg) => {
-    if (msg.type() === 'error' && !msg.text().includes('404')) errors.push(msg.text().slice(0, 250))
-  })
-  p.on('response', (res) => {
-    if (res.status() >= 400 && !res.url().endsWith('/missing/')) errors.push(res.status() + ' ' + res.url())
-  })
-  p.on('requestfailed', (r) =>
-    errors.push('failed ' + r.url() + ' on ' + p.url() + ' ' + r.failure()?.errorText),
-  )
+  checks.set(p, observePage(p, { engine, live, read, revision: process.env.GITHUB_SHA }))
   return p
 }
 async function fit(p) {
@@ -70,21 +69,24 @@ async function fit(p) {
       await document.fonts.ready
     })
   const width = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-  if (width > 0) errors.push(p.url() + ' overflows by ' + width + 'px at ' + p.viewportSize().width)
+  if (width > 0) throw Error(p.url() + ' overflows by ' + width + 'px at ' + p.viewportSize().width)
 }
 async function visit(p, path, status = 200) {
-  const res = await p.goto(site.url + path)
-  assert.equal(res.status(), status, path)
+  await checks.get(p).navigate(site.url + path, () => p.goto(site.url + path), status)
   assert.equal(p.url(), site.url + path, path)
   await p.waitForSelector('h1')
   await fit(p)
   assert.equal(await p.locator('title').count(), 1, path)
 }
 async function click(p, selector, path) {
-  await p.locator(selector).click()
-  await p.waitForURL(site.url + path)
-  // Finish loading the destination before the next navigation cancels its font request.
-  await p.waitForLoadState('load')
+  const url = site.url + path
+  const action = async () => {
+    await p.locator(selector).click()
+    await p.waitForURL(url)
+    await p.waitForLoadState('load')
+  }
+  if (p.url().split('#')[0] === url.split('#')[0]) await action()
+  else await checks.get(p).navigate(url, action)
   await fit(p)
 }
 async function output(p, value) {
@@ -162,7 +164,7 @@ try {
     await visit(p, 'missing/', 404)
     assert.equal(await p.locator('[data-mode="error"]').count(), 1)
     assert.equal(js, 0)
-    await p.close()
+    await closePage(p)
     console.log(width + 'px static pages and 404, 0 script requests')
   }
   for (const prefix of ['', 'zh/']) {
@@ -185,7 +187,7 @@ try {
     await p.locator('.calc input').check()
     await output(p, '$480')
     await click(p, '.after a', prefix + 'docs/hydration/')
-    await p.close()
+    await closePage(p)
   }
   const p = await open(390, false)
   await visit(p, '')
@@ -213,12 +215,12 @@ try {
   await p.setViewportSize({ width: 1280, height: 840 })
   await visit(p, 'docs/api/')
   await click(p, '.toc a[href="#part-2"]', 'docs/api/#part-2')
-  await p.close()
+  await closePage(p)
   console.log('No-JS navigation, translation, article, table of contents and initial quote verified')
   const app = await open(390)
   let documents = 0
-  app.on('request', (r) => {
-    if (r.resourceType() === 'document') documents++
+  app.on('response', (r) => {
+    if (r.request().resourceType() === 'document' && [200, 304].includes(r.status())) documents++
   })
   await visit(app, 'demo/app/#/dashboard')
   await app.locator('.dashboard button').click()
@@ -227,7 +229,7 @@ try {
   await click(app, '[data-lang]', 'demo/app/#/zh/settings')
   await app.waitForSelector('html[lang="zh-CN"]')
   assert.equal(documents, 1)
-  await app.reload()
+  await checks.get(app).navigate(app.url(), () => app.reload())
   await output(app, '1')
   await app.locator('.dashboard button').click()
   await output(app, '0')
@@ -236,9 +238,8 @@ try {
   assert.equal(documents, 2)
   await click(app, '.after a', 'zh/docs/routing/')
   assert.equal(documents, 3)
-  await app.close()
+  await closePage(app)
   console.log('React Router views, locale, reload, persistence, reset and return to SSG verified')
-  assert.deepEqual([...new Set(errors)], [])
 } finally {
   await browser.close()
   site.close()

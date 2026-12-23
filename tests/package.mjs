@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { packPlugin, runNpm } from '../scripts/pack.mjs'
 import { quickstart } from './readme.mjs'
 import { createHash } from 'node:crypto'
 import { readdir, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -9,13 +10,13 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 
 const root = await mkdtemp(join(tmpdir(), 'sidepages-consumer-'))
-const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
-const run = (args, cwd) => execFileSync(npm, args, { cwd, encoding: 'utf8' })
+const run = (args, cwd) => runNpm(args, { cwd, encoding: 'utf8' })
 try {
   run(['run', 'build:check'], process.cwd())
-  const [pack] = JSON.parse(
-    run(['pack', '--pack-destination', root, '--ignore-scripts', '--json'], process.cwd()),
-  )
+  const docs = ['CHANGELOG.md', 'docs/en/migration.md', 'docs/zh-CN/migration.md']
+  const originals = await Promise.all(docs.map((file) => readFile(file, 'utf8')))
+  const pack = await packPlugin(root)
+  assert.deepEqual(await Promise.all(docs.map((file) => readFile(file, 'utf8'))), originals)
   const pkg = JSON.parse(await readFile('package.json', 'utf8'))
   const lock = JSON.parse(await readFile('package-lock.json', 'utf8'))
   assert.equal(pack.name, 'sidepages')
@@ -171,6 +172,25 @@ try {
       { cwd: app },
     )
     const base = join(app, 'node_modules/sidepages')
+    for (const file of allowed) {
+      const installed = await readFile(join(base, file))
+      if (!docs.includes(file)) {
+        assert.ok(installed.equals(await readFile(file)), 'Unexpected package change in ' + file)
+        continue
+      }
+      const doc = installed.toString()
+      const original = originals[docs.indexOf(file)]
+      assert.ok(doc.length < original.length)
+      assert.ok(doc.includes(repo + '/blob/v' + pkg.version + '/' + file))
+      if (file === 'CHANGELOG.md') {
+        const releases = (text) => text.match(/^## .+$/gm)
+        assert.deepEqual(releases(doc), releases(original).slice(0, 3))
+      } else {
+        assert.match(doc, /npm ls vite/)
+        assert.ok(doc.includes('1.0.1'))
+        assert.ok(!doc.includes('## From 0.5') && !doc.includes('## 从 0.5 升级'))
+      }
+    }
     for (const file of allowed.filter((f) => f.endsWith('.md'))) {
       const doc = await readFile(join(base, file), 'utf8')
       for (const [, link, anchor] of doc.matchAll(/\]\(([^)#\s]*)(?:#([^\s)]+))?\)/g)) {

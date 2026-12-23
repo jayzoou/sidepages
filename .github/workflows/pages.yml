@@ -70,4 +70,5 @@ jobs:
           cache-dependency-path: website/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npx playwright-core install --with-deps --only-shell chromium
+      - run: npm run test:verification
       - run: npm run test:live

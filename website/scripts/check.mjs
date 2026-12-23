@@ -17,7 +17,7 @@ assert.equal(lock.integrity, release.integrity)
 assert.equal(site.base, '/sidepages/')
 assert.equal(site.spa.fallback, 'demo/app/index.html')
 assert.equal(site.notFound, '404.html')
-const files = readdirSync('dist', { recursive: true })
+const files = readdirSync('dist', { recursive: true }).map((file) => file.replaceAll('\\', '/'))
 const sitemap = read('sitemap.xml').toString()
 const root = new URL(site.base, process.env.SITE_ORIGIN || 'https://jayzoou.github.io')
 assert.deepEqual(
@@ -98,6 +98,11 @@ for (const [path, file] of Object.entries(pages)) {
       path + ' checker guide',
     )
     assert.ok(html.includes('sidepages-check.mjs'), path + ' standalone CLI')
+  }
+  if (path.endsWith('/docs/migration/')) {
+    for (const section of ['0.5', 'vite-react-static', '1.0.1']) {
+      assert.ok(html.includes(section), path + ' missing migration instructions for ' + section)
+    }
   }
   const other = zh ? path.slice(3) : '/zh' + path
   assert.equal(by('html')[0].lang, zh ? 'zh-CN' : 'en')

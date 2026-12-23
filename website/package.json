@@ -10,9 +10,12 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/finalize.mjs",
     "preview": "vite preview",
-    "test": "npm run build && node scripts/check.mjs",
+    "test": "npm run build && node scripts/check.mjs && node --test scripts/verify.test.mjs",
     "test:browser": "node scripts/browser.mjs",
+    "test:verification": "node --test scripts/browser-check.test.mjs",
+    "pretest:live": "npm run build",
     "test:live": "node scripts/browser.mjs --live",
+    "test:live:all": "npm run test:live && node scripts/browser.mjs --live firefox && node scripts/browser.mjs --live webkit",
     "test:lighthouse": "node scripts/lighthouse.mjs"
   },
   "dependencies": {

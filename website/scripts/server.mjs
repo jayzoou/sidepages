@@ -6,7 +6,7 @@ import { once } from 'node:events'
 
 // Exercise directory indexes and a real 404, without Vite fallback rewrites.
 export async function serve() {
-  const files = new Set(readdirSync('dist', { recursive: true }))
+  const files = new Set(readdirSync('dist', { recursive: true }).map((file) => file.replaceAll('\\', '/')))
   const base = JSON.parse(readFileSync('dist/sidepages.json')).base
   const types = {
     '.html': 'text/html; charset=utf-8',

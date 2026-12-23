@@ -252,11 +252,10 @@ export default function Article({ post }: { post: Post }) {
 
 ```sh
 npm ci
-mkdir local-pack
-npm pack --pack-destination local-pack
+node scripts/pack.mjs
 ```
 
-将 `<version>` 换成实际打包版本。在应用根目录执行 `npm install -D "/path/to/sidepages/local-pack/sidepages-<version>.tgz"`，再按[快速开始](quick-start.md)接入。应用只需自己的框架和对应的官方 Vite 插件。
+打包时只精简临时目录内的历史说明，保留全文链接。将 `<version>` 换成实际打包版本。在应用根目录执行 `npm install -D "/path/to/sidepages/local-pack/sidepages-<version>.tgz"`，再按[快速开始](quick-start.md)接入。应用只需自己的框架和对应的官方 Vite 插件。
 
 <a id="build-options"></a>
 

@@ -206,11 +206,10 @@ From a SidePages checkout, use a fresh output folder.
 
 ```sh
 npm ci
-mkdir local-pack
-npm pack --pack-destination local-pack
+node scripts/pack.mjs
 ```
 
-Replace `<version>` with the version printed by npm. In your app, run `npm install -D "/path/to/sidepages/local-pack/sidepages-<version>.tgz"` and follow the [quick start](../../README.md). Only your own framework and its official Vite plugin are needed.
+The staged package links to the full history and earlier migration steps. Use the printed version for `<version>`. In your app, run `npm install -D "/path/to/sidepages/local-pack/sidepages-<version>.tgz"` and follow the [quick start](../../README.md). Only your own framework and its official Vite plugin are needed.
 
 <a id="build-options"></a>
 

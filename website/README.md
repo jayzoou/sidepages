@@ -63,15 +63,15 @@ npm run test:browser -- firefox
 npm run test:lighthouse
 ```
 
-`npm test` 完成类型检查、构建和产物校验。浏览器测试及 Lighthouse 读取已有的 `dist/`，自动启动仅绑定回环地址的静态服务器，按目录首页和真实 404 响应请求。可用 `npm run test:lighthouse -- zh/ docs/react/` 抽测单独页面。详见[本地验收记录](VALIDATION.md)。
+`npm test` 完成类型检查、构建、产物校验和 HTTP 复验规则测试。`npm run test:verification` 通过回环服务器和 Chromium 注入 503、200 错页和资源故障，不访问公网。浏览器测试及 Lighthouse 读取已有的 `dist/`，自动启动仅绑定回环地址的静态服务器，按目录首页和真实 404 响应请求。可用 `npm run test:lighthouse -- zh/ docs/react/` 抽测单独页面。详见[本地验收记录](VALIDATION.md)。
 
 ## GitHub Pages
 
 [官网](https://jayzoou.github.io/sidepages/zh/) 的发布由 [Website 工作流](../.github/workflows/pages.yml) 管理。Pages 来源选择 GitHub Actions。推送到 main 并修改 website、docs、双语 README 或工作流时自动触发，也可在 Actions 中对 main 手动运行。站点依赖通过独立锁文件安装，仅将通过检查的 website/dist 上传至 Pages。只有部署任务拥有 Pages 和 OIDC 写权限。
 
-构建时从清单生成 [sitemap.xml](https://jayzoou.github.io/sidepages/sitemap.xml)，包含 46 个可索引页面。工作流通过首页的 site-revision 标记核对提交，再从正式域名读取清单，运行 Chromium 跨页面验收。若发布后验证失败，部署不会自动撤销。检查运行日志，修复问题或用 git revert 回退对应改动后推送。
+构建时从清单生成 [sitemap.xml](https://jayzoou.github.io/sidepages/sitemap.xml)，包含 46 个可索引页面。工作流在验收任务中用同一提交和锁文件重建基准。先以回环测试确认故障能被识别，再核对线上首页版本、清单和站点地图，通过 Chromium 验证实际收到的文档、JS、CSS 和页面交互。若发布后验证失败，部署不会自动撤销。检查运行日志，修复问题或用 git revert 回退对应改动后推送。
 
-在本地运行以下命令可复核已部署的站点。先按上方说明安装浏览器。
+请从与线上部署对应的提交运行复验，先按上方说明安装浏览器。可将 `GITHUB_SHA` 设为对应的 40 位提交号，要求线上版本标记匹配。未设置时只允许页面末尾的部署标记与本地构建不同。运行 `npm run test:live:all` 会先构建一次，再按 Chromium、Firefox、WebKit 的顺序串行检查。全站文件核对和 Lighthouse 建议另行执行。以下单浏览器命令可用于单独排查。
 
 ```sh
 npm run test:live
@@ -81,3 +81,10 @@ npm run test:lighthouse -- --live
 ```
 
 线上 Lighthouse 使用真实网络和移动端模拟，沿用本地预算，结果受网络和缓存影响。
+
+### 遇到异常时
+
+- 日志中的 `Pages verification` 记录 UTC 时间、客户端、视口、路径、状态、耗时、可用的缓存和请求 ID、响应字节数与 SHA-256。正文不可读取时保留状态和可用响应头。不要上传 Cookie、完整正文或含私密查询参数的地址。
+- 对预期返回 200 的线上文档和启动检查，直接 GET 首次遇到 502、503 或 504 可复验一次。按 `Retry-After` 等待，无有效指示时等一秒，超过十秒则直接失败。首个响应记为 `retry`，复验成功记为 `recovered` 并在 Actions 提示警告。重复失败仍会阻止验收通过。
+- 错误正文、意外跳转、404 状态或正文异常、脚本和样式不一致都直接失败。只有首页正文完全相同且版本标记滞后时才等待部署同步。浏览器暴露 304 时，要求当前页面先前已核验同一 URL 的 200，且 ETag 和本地期望内容相符。新的 200 即使带有相同 ETag 也必须重新核对正文。
+- 保留第一次异常记录。若同一路径反复失败，请对照相近时间和其他节点的响应，使用请求 ID、发生时间和部署提交进一步排查。

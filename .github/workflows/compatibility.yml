@@ -6,6 +6,9 @@ on:
   pull_request:
     paths:
       - 'src/**'
+      - 'website/**'
+      - 'docs/**'
+      - '.gitattributes'
       - 'scripts/**'
       - 'tests/**'
       - 'examples/**'
@@ -61,7 +64,7 @@ jobs:
 
   windows-cli:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,3 +89,31 @@ jobs:
             & (Join-Path $dir 'node_modules/.bin/sidepages-check.cmd') --dist "examples/$framework-hybrid/dist" --routes examples/route-check.json
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
+      - run: node scripts/pack.mjs
+      - run: npx --no-install playwright-core install chromium
+      - run: npm run test:package
+
+  website:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.22.2
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npx --no-install playwright-core install --with-deps --only-shell chromium
+      - run: npm run test:verification
+      - run: npm run test:browser
