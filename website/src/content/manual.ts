@@ -293,6 +293,16 @@ export function source(zh: boolean): Record<Chapter, string> {
       pick(
         'Defer browser-only imports to useEffect or onMounted on a hydrated page. Top-level imports can also touch the DOM.',
         '将浏览器专属模块移到水合后的 useEffect 或 onMounted 中加载。模块顶层导入也可能访问 DOM。',
+      ) +
+      h('A deployment check returns 503', '部署检查遇到 503') +
+      pick(
+        'Save the first response’s UTC time, path, request ID, cache headers and body digest. Omit cookies, query strings and page content. A later 200 alone cannot confirm recovery. Compare the response with the deployed build and check distinctive page text after a reload.',
+        '先保留首次异常的 UTC 时间、路径、请求 ID、缓存响应头和正文摘要。日志中去掉 Cookie、查询参数和正文。复查得到 200 后，还要与部署产物比对，并在刷新后检查能识别该页面的正文。',
+      ) +
+      '\n\n' +
+      pick(
+        'This site’s GitHub Pages workflow retries a direct document GET once for 502, 503 or 504 when it expects 200 and the wait is at most ten seconds. A failed script, a wrong stylesheet or a different page still fails verification. This policy applies only to this site’s tests.',
+        '本站的 GitHub Pages 验收只在预期 200 的文档 GET 直接返回 502、503 或 504，且等待时间不超过十秒时复查一次。脚本加载失败、样式表不符或页面内容错误都会导致验收失败。这套规则仅用于本站测试。',
       ),
     site:
       pick(

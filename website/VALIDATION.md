@@ -1,5 +1,12 @@
 # SidePages 官网本地验收
 
+## 1.2.0 发布后的维护
+
+- 官网继续使用 npm 1.2.0。中英文故障排查页补充了 503 的取证方法。构建检查 46 个可索引页面、2,631 处引用和两种语言的完整迁移章节。
+- 在 `website/` 运行 `npm test` 检查构建和 8 项 HTTP 规则。运行 `npm run test:verification` 由 Chromium 在本地注入 8 种故障或恢复场景。随后用 `npm run test:browser` 验证正常导航、计算器和 SPA。
+- [兼容性工作流](../.github/workflows/compatibility.yml)在 Linux 和 Windows 上运行这些检查。[部署工作流](../.github/workflows/pages.yml)会对正式域名验证相应提交，详见[异常复查与日志说明](README.md#遇到异常时)。
+- 单次 503 缺少当时的响应头，无法追溯来源。复查通过仍保留首次异常。如果恢复时收到 HTTP 200 错页、脚本或样式不匹配，验收仍失败。首次发现的 Firefox 304 只有在同一页面已核对同一 URL 的响应且 ETag、预期摘要均匹配时才通过。
+
 ## 1.2.0
 
 - 官网锁定 [SidePages 1.2.0](../docs/results/release-1.2.0.json)，npm 压缩包 50,418 B。性能页沿用标明 1.1.0 的历史样本。插件、独立检查器和实际项目的结果见[正式版验收](../docs/validation-1.2.zh-CN.md)。

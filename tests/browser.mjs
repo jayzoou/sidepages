@@ -144,7 +144,7 @@ if (!isVue)
     const config = { root: join(process.cwd(), 'examples/static-blog'), logLevel: 'silent' }
     await build(config)
     const dist = join(config.root, 'dist')
-    const files = await readdir(dist, { recursive: true })
+    const files = (await readdir(dist, { recursive: true })).map((file) => file.replaceAll('\\', '/'))
     const manifest = JSON.parse(await readFile(join(dist, 'sidepages.json'), 'utf8'))
     assert.ok(!files.some((file) => /\.[cm]?js$|\.data\.ts$|posts\.json$/.test(file)))
     for (const [url, file] of Object.entries(manifest.pages)) {

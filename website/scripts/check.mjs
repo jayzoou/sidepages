@@ -99,6 +99,9 @@ for (const [path, file] of Object.entries(pages)) {
     )
     assert.ok(html.includes('sidepages-check.mjs'), path + ' standalone CLI')
   }
+  if (path.endsWith('/docs/troubleshooting/')) {
+    assert.ok(html.includes('503') && html.includes('UTC'), path + ' missing deployment diagnostics')
+  }
   if (path.endsWith('/docs/migration/')) {
     for (const section of ['0.5', 'vite-react-static', '1.0.1']) {
       assert.ok(html.includes(section), path + ' missing migration instructions for ' + section)

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fixture, ext, isVue, spa } from './fixture.mjs'
 import { mkdir, writeFile, unlink } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { basename, join, relative } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
 const source = 'notes/Index' + ext
@@ -163,7 +163,11 @@ test('dev refreshes entry discovery when watched sources appear and disappear', 
   const dev = await site.server(true)
   try {
     // The HTTP listener can start before Vite finishes scanning nested directories.
-    const watched = () => dev.watcher.getWatched()[join(site.root, 'notes')]?.includes(basename(source))
+    const notes = join(site.root, 'notes')
+    const watched = () =>
+      Object.entries(dev.watcher.getWatched()).some(
+        ([dir, files]) => relative(notes, dir) === '' && files.includes(basename(source)),
+      )
     for (let i = 0; i < 60 && !watched(); i++) await delay(50)
     assert.ok(watched(), 'Vite did not start watching the entries directory')
     assert.equal(await moreStatus(dev), 404)
@@ -181,7 +185,7 @@ test('entries created during startup are discovered without restarting Vite', as
   const dev = await site.server(true)
   const events = []
   dev.watcher.on('all', (event, path) => {
-    if (path === file) events.push(event)
+    if (relative(path, file) === '') events.push(event)
   })
   try {
     assert.equal(await moreStatus(dev), 404)

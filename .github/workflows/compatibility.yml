@@ -115,5 +115,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npx --no-install playwright-core install --with-deps --only-shell chromium
+        if: runner.os == 'Linux'
+      - run: npx --no-install playwright-core install --only-shell chromium
+        if: runner.os == 'Windows'
       - run: npm run test:verification
       - run: npm run test:browser

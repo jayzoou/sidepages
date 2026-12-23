@@ -7,6 +7,10 @@ import { join } from 'node:path'
 import { fixture, isVue } from './fixture.mjs'
 import { dynamicFiles, individualFiles } from './scale-cases.mjs'
 
+async function outputFiles(root) {
+  return (await readdir(join(root, 'dist'), { recursive: true })).map((file) => file.replaceAll('\\', '/'))
+}
+
 test('G06: 1,000 concrete pages from one template, no missing pages or cross-page state', async (t) => {
   const count = 1000
   const site = await fixture(t, dynamicFiles(count), { mode: 'static' })
@@ -14,7 +18,7 @@ test('G06: 1,000 concrete pages from one template, no missing pages or cross-pag
   await site.build()
   const ms = performance.now() - start
   const paths = JSON.parse(await site.read('sidepages.json')).pages
-  const files = await readdir(join(site.root, 'dist'), { recursive: true })
+  const files = await outputFiles(site.root)
   assert.deepEqual(site.builds, ['client', 'ssr'])
   assert.equal(Object.keys(paths).length, count)
   assert.equal(files.filter((f) => f.endsWith('.html')).length, count)
@@ -41,7 +45,7 @@ test('G06: 1,000 individual components, same compilation count', async (t) => {
   await site.build()
   const ms = performance.now() - start
   const paths = JSON.parse(await site.read('sidepages.json')).pages
-  const output = await readdir(join(site.root, 'dist'), { recursive: true })
+  const output = await outputFiles(site.root)
   assert.deepEqual(site.builds, ['client', 'ssr'])
   assert.equal(Object.keys(paths).length, pages)
   assert.equal(output.filter((f) => f.endsWith('.html')).length, pages)

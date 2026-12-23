@@ -2,14 +2,16 @@ import { execFileSync } from 'node:child_process'
 import { packPlugin, runNpm } from '../scripts/pack.mjs'
 import { quickstart } from './readme.mjs'
 import { createHash } from 'node:crypto'
-import { readdir, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { readdir, cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, posix } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { tmpdir } from 'node:os'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 
-const root = await mkdtemp(join(tmpdir(), 'sidepages-consumer-'))
+// Windows TEMP can use an 8.3 alias. Vite resolves the long path, so keep
+// the consumer's cwd and Node's module cache on that same path.
+const root = await mkdtemp(join(await realpath(tmpdir()), 'sidepages-consumer-'))
 const run = (args, cwd) => runNpm(args, { cwd, encoding: 'utf8' })
 try {
   run(['run', 'build:check'], process.cwd())
