@@ -1,0 +1,34 @@
+name: Windows path diagnosis
+
+on:
+  push:
+    branches: [codex/windows-short-paths]
+    paths:
+      - '.github/workflows/windows-paths.yml'
+      - 'tests/windows/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [react, vue]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 16
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.22.2
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build:check
+      - run: npx --no-install playwright-core install --only-shell chromium
+      - run: node tests/windows/replay.mjs ${{ matrix.framework }}
