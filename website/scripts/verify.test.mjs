@@ -181,3 +181,27 @@ test('304 requires a previously verified body and validator, and never excuses a
   await run({ headers })
   await assert.rejects(fixture([{ status: 503 }, cached], { verified }).run, /unverified/)
 })
+
+test('the generated canonical links follow the revision marker, and all other bytes must match', async () => {
+  const revision = 'a'.repeat(40)
+  const marker = '<meta name="site-revision" content="' + revision + '">'
+  const anchor = '<link rel="canonical"'
+  const original = readFileSync('dist/index.html', 'utf8').replace(
+    /<meta name="site-revision" content="[a-f0-9]{40}">/,
+    '',
+  )
+  assert.ok(original.includes(anchor))
+  const deployed = original.replace(anchor, marker + anchor)
+  const opts = { expected: Buffer.from(original), revision }
+  await fixture([{ body: Buffer.from(deployed) }], opts).run()
+  for (const html of [
+    deployed.replace(marker, marker + marker),
+    deployed.replace('rel="canonical" href="', 'rel="canonical" href="/wrong'),
+    deployed.replace('</body>', 'Wrong page</body>'),
+    deployed.replace(revision, 'b'.repeat(40)),
+  ]) {
+    const check = fixture([{ body: Buffer.from(html) }], opts)
+    await assert.rejects(check.run, /differs|stale revision/)
+    assert.deepEqual(check.waits, [])
+  }
+})

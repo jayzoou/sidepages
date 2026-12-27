@@ -16,7 +16,8 @@ const evidence = [
   'server',
 ]
 const sha256 = (body) => createHash('sha256').update(body).digest('hex')
-const marker = /<meta name="site-revision" content="([a-f0-9]{40})">(?=<\/head>)/
+// finalize.mjs inserts the revision immediately before the canonical link.
+const marker = /<meta name="site-revision" content="([a-f0-9]{40})">(?=<link rel="canonical" href="|<\/head>)/
 export function pathOnly(url) {
   const parsed = new URL(url)
   return ['http:', 'https:'].includes(parsed.protocol) ? parsed.pathname : parsed.protocol
@@ -148,7 +149,8 @@ export async function verifyGet({
       row.expectedSha256 = sha256(expected)
       // Local builds omit the Actions marker. Only that exact metadata may differ.
       const html = mime === 'text/html' ? body.toString() : ''
-      const deployed = marker.exec(html)?.[1]
+      const match = marker.exec(html)
+      const deployed = match && match.index < html.indexOf('</head>') && match[1]
       const sameDocument =
         deployed &&
         Buffer.from(html.replace(marker, '')).equals(Buffer.from(expected.toString().replace(marker, '')))
