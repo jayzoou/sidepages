@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export async function exercise({ browser, origin, root, dev, vue, hybrid }) {
+export async function exercise({ browser, origin, root, dev, vue, hybrid, mdx }) {
   const ctx = await browser.newContext({ serviceWorkers: 'block', reducedMotion: 'reduce' })
   await ctx.route('**/*', (route) => {
     const url = new URL(route.request().url())
@@ -100,6 +100,37 @@ export async function exercise({ browser, origin, root, dev, vue, hybrid }) {
           }
         })
     }
+    if (mdx)
+      await check('mdx', async () => {
+        const url = origin + '/edits/'
+        const file = join(root, 'src/static-pages/edits.mdx')
+        const source = readFileSync(file, 'utf8')
+        await page.evaluate(() => {
+          window.draft = 'working'
+        })
+        try {
+          row.revisions = []
+          for (let i = 0; i <= (dev ? 8 : 0); i++) {
+            if (i) writeFileSync(file, source.replace('Revision 0', 'Revision ' + i))
+            const res = await ctx.request.get(url)
+            const text = await res.text()
+            const title = text.match(/<h1>Revision (\d+)<\/h1>/)?.[1]
+            row.revisions.push(title)
+            if (res.status() !== 200 || title !== String(i)) return false
+          }
+          const doc = await ctx.newPage()
+          doc.on('pageerror', (err) => row.errors.push(err.message.slice(0, 130)))
+          doc.setDefaultTimeout(8000)
+          await doc.goto(url, { waitUntil: 'networkidle' })
+          await doc.getByRole('heading', { name: dev ? 'Revision 8' : 'Revision 0' }).waitFor()
+          await doc.getByRole('button', { name: 'Clicks 0' }).click()
+          await doc.getByRole('button', { name: 'Clicks 1' }).waitFor()
+          await doc.close()
+          return page.evaluate(() => window.draft === 'working')
+        } finally {
+          if (dev) writeFileSync(file, source)
+        }
+      })
     if (hybrid)
       await check('hydrated', async () => {
         const res = await page.goto(origin + '/probe/', { waitUntil: 'domcontentloaded', timeout: 18000 })
@@ -122,6 +153,7 @@ export async function exercise({ browser, origin, root, dev, vue, hybrid }) {
         (vue || row.copy) &&
         (!dev || (row.clientJS && row.hmr)) &&
         (!hybrid || row.hydrated) &&
+        (!mdx || row.mdx) &&
         !row.errors.length &&
         !row.badResponses.length,
     )

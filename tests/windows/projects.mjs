@@ -66,7 +66,7 @@ const dependencies = {
   tailwindcss: tailwind,
   '@tailwindcss/vite': tailwind,
   vite: '8.4.4',
-  sidepages: candidate,
+  '@mdx-js/rollup': '3.1.0',
 }
 console.log('SOURCE', source, digest)
 const archive = join(dirs.long, 'source.tgz')
@@ -85,6 +85,7 @@ execFileSync(windows ? 'curl.exe' : 'curl', [
 assert.equal(hash(readFileSync(archive)), digest)
 mkdirSync(app)
 execFileSync('tar', ['-xzf', archive, '--strip-components=1', '-C', app])
+dependencies.sidepages = candidate(app)
 const pkg = JSON.parse(readFileSync(join(app, 'package.json')))
 writeFileSync(
   join(app, 'package.json'),
@@ -182,7 +183,15 @@ async function serve(cwd, mode, dev) {
         if (url) resolve(url)
       })
     })
-    const row = await exercise({ browser, origin, root, dev, vue, hybrid: mode === 'hybrid' })
+    const row = await exercise({
+      browser,
+      origin,
+      root,
+      dev,
+      vue,
+      hybrid: mode === 'hybrid',
+      mdx: mode === 'mdx',
+    })
     return { ...row, warned: warned(log) }
   } catch (e) {
     return { warned: warned(log), error: e.message.slice(0, 450), server: log.slice(-500) }
@@ -212,8 +221,23 @@ try {
     console.log('IDENTITY', kind, JSON.stringify({ ...JSON.parse(identity), npmCwd }))
     assert.equal(JSON.parse(identity).cwd.toLowerCase(), cwd.toLowerCase())
     assert.equal(realpathSync.native(cwd), realpathSync.native(app))
-    for (const mode of ['plain', 'idle', 'hybrid']) {
-      writeFileSync(config, mode === 'plain' ? original : plugin)
+    for (const mode of ['plain', 'idle', 'hybrid', ...(kind === 'long' ? ['mdx'] : [])]) {
+      writeFileSync(
+        config,
+        mode === 'plain'
+          ? original
+          : mode === 'mdx'
+            ? plugin.replace('hydrate:true', 'hydrate:true,mdx:true')
+            : plugin,
+      )
+      if (mode === 'mdx') {
+        mkdirSync(added)
+        writeFileSync(join(added, vue ? '_counter.vue' : '_counter.tsx'), counter)
+        writeFileSync(
+          join(added, 'edits.mdx'),
+          "import Counter from './_counter" + (vue ? '.vue' : '.tsx') + "'\n\n# Revision 0\n\n<Counter />",
+        )
+      }
       if (mode === 'hybrid') {
         mkdirSync(added)
         writeFileSync(join(added, vue ? 'probe.vue' : 'probe.tsx'), counter)
@@ -236,7 +260,7 @@ try {
         row.index = hash(readFileSync(join(dist, 'index.html')))
         row.js = jsDigest()
         row.preview = await serve(cwd, mode, false)
-        if (windows && mode !== 'idle') {
+        if (windows && ['plain', 'hybrid'].includes(mode)) {
           const other = kind === 'long' ? 'short' : 'long'
           row.cross = await serve(join(dirs[other], framework), mode, false)
           assert.equal(jsDigest(), row.js)
@@ -256,7 +280,7 @@ try {
           row.npmError = stripVTControlCharacters(String(error.stderr)).slice(0, 440)
         }
       }
-      if (!vue && row.build && mode !== 'idle') {
+      if (!vue && row.build && ['plain', 'hybrid'].includes(mode)) {
         const source = mode === 'plain' ? original : plugin
         row.graph = graph(cwd, source)
         if (kind === 'short' && mode === 'hybrid') {
@@ -268,14 +292,14 @@ try {
       console.log('PROJECT', JSON.stringify(row))
       if (!row.dev.ok || !row.preview?.ok)
         console.warn('::warning::' + [framework, kind, mode, 'had failures'].join(' '))
-      if (mode === 'hybrid') rmSync(added, { recursive: true, force: true, maxRetries: 3 })
+      if (mode === 'hybrid' || mode === 'mdx') rmSync(added, { recursive: true, force: true, maxRetries: 3 })
     }
   }
 } finally {
   await browser.close()
   rmSync(dirs.long, { recursive: true, force: true, maxRetries: 3 })
 }
-assert.equal(results.length, windows ? 6 : 3)
+assert.equal(results.length, windows ? 7 : 4)
 assert.ok(
   results.filter((r) => r.kind === 'long').every((r) => r.dev.ok && r.preview?.ok),
   'Canonical path must pass',

@@ -54,7 +54,7 @@ jobs:
         run: |
           foreach ($framework in 'react', 'vue') {
             $env:SIDEPAGES_FRAMEWORK = $framework
-            node --test --test-reporter=spec --test-name-pattern='missed edits|in-flight transform' tests/mdx.test.mjs
+            node --test --test-reporter=spec --test-name-pattern='missed edits|in-flight transform|continuously changing' tests/mdx.test.mjs
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
       - run: node tests/windows/diagnostics.mjs

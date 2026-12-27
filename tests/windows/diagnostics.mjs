@@ -17,7 +17,7 @@ try {
     '@mdx-js/rollup',
   ]
   const dependencies = Object.fromEntries(names.map((k) => [k, versions[k]]))
-  dependencies.sidepages = candidate
+  dependencies.sidepages = candidate(dirs.long)
   writeFileSync(
     join(dirs.long, 'package.json'),
     JSON.stringify({ private: true, type: 'module', dependencies }),

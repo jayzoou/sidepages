@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, realpathSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, realpathSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
-import { pathToFileURL } from 'node:url'
 
 const { version } = JSON.parse(readFileSync('package.json'))
 const archive = resolve('local-pack', 'sidepages-' + version + '.tgz')
-export const candidate = pathToFileURL(archive).href
+// npm can interpret %20 in file URLs literally. Install from the app itself.
+export function candidate(app) {
+  copyFileSync(archive, join(app, 'candidate.tgz'))
+  return 'file:./candidate.tgz'
+}
 
 export function directories() {
   const raw = mkdtempSync(join(tmpdir(), 'sidepages-consumer-'))

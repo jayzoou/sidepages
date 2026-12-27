@@ -316,3 +316,26 @@ test('MDX dev rechecks edits during an in-flight transform', { timeout: 15000 },
   resume.resolve()
   for (const body of await Promise.all([first, second, get()])) assert.match(body, /<h1>Latest<\/h1>/)
 })
+
+test('MDX dev rejects a continuously changing render and recovers on the next stable request', async (t) => {
+  let changes = 0
+  const site = await fixture(t, { 'pages/guide.mdx': '# Revision 0' }, options, '/', [
+    noWatch,
+    {
+      name: 'change-each-transform',
+      async transform(_, id) {
+        if (this.environment.name === 'ssr' && id.endsWith('/guide.mdx') && changes < 3)
+          await writeFile(id, '# Revision ' + ++changes)
+      },
+    },
+  ])
+  const server = await site.server(true)
+  t.after(() => server.close())
+  const url = server.origin + '/guide/'
+  const changing = await fetch(url)
+  assert.equal(changing.status, 500)
+  assert.match(await changing.text(), /MDX changed repeatedly/)
+  const stable = await fetch(url)
+  assert.equal(stable.status, 200)
+  assert.match(await stable.text(), /<h1>Revision 3<\/h1>/)
+})

@@ -73,6 +73,7 @@ for (const framework of ['react', 'vue']) {
       })
       const row = { ...pair, framework, side }
       await serve(config(), async (server, get) => {
+        row.rootExpanded = server.config.root === realpathSync.native(root).replaceAll('\\', '/')
         const client = await get('/@vite/client')
         row.client = client.status
         row.js = (await client.text()).includes('createHotContext')
@@ -94,8 +95,18 @@ for (const framework of ['react', 'vue']) {
       }
       row.warnings = warnings.length
       console.log('CONTROL', JSON.stringify(row))
-      assert.equal(row.warnings, side && (cwd === 'short' || path === 'short') ? 2 : 0)
-      if (cwd === 'long' && path === 'long') assert.ok(row.spa && row.js && row.built && (!side || row.state))
+      // Vite normally expands root before configResolved. A short cwd remains
+      // hazardous because the running Node process has already loaded modules.
+      assert.ok(row.rootExpanded)
+      assert.equal(row.warnings, side && cwd === 'short' ? 2 : 0)
+      if (cwd === 'long') assert.ok(row.spa && row.js && row.built && (!side || row.state))
+      if (side && cwd === 'long' && path === 'short') {
+        await serve({ ...config(), resolve: { preserveSymlinks: true } }, async (server) => {
+          assert.match(server.config.root, /~\d+/)
+          assert.equal(warnings.length, 1)
+        })
+        console.log('Preserved short Vite root warned for ' + framework)
+      }
     }
   } finally {
     await rm(root, { force: true, recursive: true, maxRetries: 3 })
@@ -189,7 +200,8 @@ for (const framework of ['react', 'vue']) {
   for (const pause of [0, 250]) {
     let passed = 0
     const failures = []
-    for (let i = 0; i < 8; i++) {
+    const rounds = pause ? 8 : 24
+    for (let i = 0; i < rounds; i++) {
       const root = await mkdtemp(join(base, 'mdx-'))
       const dir = join(root, 'pages')
       const file = join(dir, 'new.mdx')
@@ -246,6 +258,6 @@ for (const framework of ['react', 'vue']) {
       }
     }
     console.log('TIMING', JSON.stringify({ cwd, framework, pause, passed, failures }))
-    assert.equal(passed, 8)
+    assert.equal(passed, rounds)
   }
 }
