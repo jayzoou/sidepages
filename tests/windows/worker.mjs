@@ -81,6 +81,89 @@ for (const framework of ['react', 'vue']) {
     await rm(root, { force: true, recursive: true, maxRetries: 3 })
   }
 
+  // The entry test can stop at its spelling-sensitive watcher assertion. Measure
+  // the actual directory and the HTTP behavior independently.
+  const notesRoot = await mkdtemp(join(base, 'entries-'))
+  const notes = join(notesRoot, 'notes')
+  const ext = vue ? '.vue' : '.tsx'
+  const source = vue ? '<template><h1>Shared</h1></template>' : 'export default ()=> <h1>Shared</h1>'
+  const file = join(notes, 'More' + ext)
+  const events = []
+  let extra = false
+  const entries = () => [
+    { source: 'notes/Index' + ext, path: '/' },
+    ...(extra ? [{ source: 'notes/More' + ext, path: '/more/' }] : []),
+  ]
+  await mkdir(notes)
+  await writeFile(join(notes, 'Index' + ext), source)
+  try {
+    await serve(
+      {
+        ...options,
+        root: notesRoot,
+        cacheDir: join(notesRoot, 'node_modules/.vite'),
+        plugins: [plugin(), pages({ mode: 'static', entries })],
+      },
+      async (server, get) => {
+        server.watcher.on('all', (event, id) => {
+          if (basename(id) === basename(file)) events.push(event)
+        })
+        const keys = () =>
+          Object.entries(server.watcher.getWatched())
+            .filter(([, files]) => files.includes('Index' + ext))
+            .map(([key]) => key)
+        for (let i = 0; i < 60 && !keys().length; i++) await delay(50)
+        const sameSpelling = keys().some((dir) => !relative(dir, notes))
+        const sameDirectory = keys().some(
+          (dir) => !relative(realpathSync.native(dir), realpathSync.native(notes)),
+        )
+        async function check(status) {
+          let last
+          for (let i = 0; i < 60; i++) {
+            const r = await get('/more/')
+            const text = await r.text()
+            last = [r.status, text.includes('<h1>Shared</h1>')]
+            if (last[0] === status && last[1] === (status === 200)) break
+            await delay(50)
+          }
+          return last
+        }
+        const before = await check(404)
+        extra = true
+        await writeFile(file, source)
+        const added = await check(200)
+        extra = false
+        await unlink(file)
+        const removed = await check(404)
+        console.log(
+          'ENTRIES',
+          JSON.stringify({
+            cwd,
+            path,
+            framework,
+            sameSpelling,
+            sameDirectory,
+            before,
+            added,
+            removed,
+            events,
+          }),
+        )
+        if (cwd === 'long' && path === 'long')
+          assert.deepEqual(
+            [before, added, removed],
+            [
+              [404, false],
+              [200, true],
+              [404, false],
+            ],
+          )
+      },
+    )
+  } finally {
+    await rm(notesRoot, { recursive: true, force: true, maxRetries: 3 })
+  }
+
   // Same sequence as mdx.test.mjs. Observe rapid second writes separately from path spelling.
   if (cwd !== path) continue
   for (const pause of [0, 250]) {
