@@ -11,7 +11,7 @@ assert.equal(pkg.version, sitePackage.version)
 assert.equal(pkg.version, sitePackage.devDependencies.sidepages)
 assert.equal(lock.version, pkg.version)
 assert.equal(lock.resolved, 'https://registry.npmjs.org/sidepages/-/sidepages-' + pkg.version + '.tgz')
-const release = JSON.parse(readFileSync('../docs/results/release-1.2.0.json'))
+const release = JSON.parse(readFileSync('../docs/results/release-1.2.1.json'))
 assert.equal(pkg.version, release.version)
 assert.equal(lock.integrity, release.integrity)
 assert.equal(site.base, '/sidepages/')
@@ -100,6 +100,8 @@ for (const [path, file] of Object.entries(pages)) {
     assert.ok(html.includes('sidepages-check.mjs'), path + ' standalone CLI')
   }
   if (path.endsWith('/docs/troubleshooting/')) {
+    for (const marker of ['Windows 8.3', 'realpathSync.native', 'MDX changed repeatedly'])
+      assert.ok(html.includes(marker), path + ' missing ' + marker)
     assert.ok(html.includes('503') && html.includes('UTC'), path + ' missing deployment diagnostics')
   }
   if (path.endsWith('/docs/migration/')) {

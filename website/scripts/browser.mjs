@@ -5,7 +5,7 @@ import { target, publishedManifest } from './target.mjs'
 import { buildFiles } from './verify.mjs'
 import { observePage } from './browser-check.mjs'
 
-const release = JSON.parse(readFileSync('../docs/results/release-1.2.0.json'))
+const release = JSON.parse(readFileSync('../docs/results/release-1.2.1.json'))
 const benchmark = JSON.parse(readFileSync('../docs/results/release-1.1.json'))
 const readSamples = (file) =>
   readFileSync('../docs/results/' + file, 'utf8')

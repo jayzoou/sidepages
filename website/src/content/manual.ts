@@ -284,6 +284,17 @@ export function source(zh: boolean): Record<Chapter, string> {
         'If Vite misses a file addition during startup, reload the new URL. Since 1.1.3, SidePages rechecks a missing page before returning a cached 404 or the SPA. Verify the page text even on HTTP 200. If the SPA still opens, check the scan directory or the path and source returned by `entries()`, and make sure the URL is outside any dedicated `spa.scope`. Keep `entries()` fast and safe to call repeatedly.',
         'Vite 启动时可能漏掉文件新增事件。请刷新新页面的地址。自 1.1.3 起，SidePages 在返回缓存的 404 或回退到 SPA 前会复查未命中的页面。即使状态码为 200，也要核对正文。若仍显示 SPA，请核对扫描目录或 `entries()` 返回的路径和源文件，确认地址未落入独立的 `spa.scope`。请保持 `entries()` 轻量且可重复执行。',
       ) +
+      h('A blank SPA on Windows', 'Windows 下 SPA 白屏') +
+      pick(
+        'If you see `Windows 8.3 short path`, stop Vite. Run the command below from the project directory. Reopen the terminal at the full path it prints and check the Vite root and config paths. Restart development and rebuild from there. Opening an affected build in a different preview directory cannot repair duplicate React modules. Test a deep link, reload it and use the controls.',
+        '看到 `Windows 8.3 short path` 时，先停止 Vite。在项目目录执行下方命令，使用输出的完整路径重新打开终端，检查 Vite 根目录和配置文件路径。重新启动开发服务器并重新构建。仅切换预览目录无法修复产物中重复打包的 React 模块。请直接访问原 SPA 的深链接，刷新并检查交互。',
+      ) +
+      fence('sh', `node -p "require('node:fs').realpathSync.native(process.cwd())"`) +
+      h('MDX still shows the previous text', 'MDX 仍显示上次保存的正文') +
+      pick(
+        'Save the file and reload the page. Since 1.2.1 the dev server checks the MDX source on each page request, even if the file watcher misses a save. If you see `MDX changed repeatedly`, let your editor or generator finish writing before refreshing. Changes in imported components still rely on Vite file events.',
+        '保存文件后刷新页面。自 1.2.1 起，即使监听漏掉了保存事件，开发服务器也会在收到页面请求时复核 MDX 源文件。若出现 `MDX changed repeatedly`，请等待编辑器或生成器完成写入后再刷新。导入组件的更新仍依赖 Vite 文件监听。',
+      ) +
       h('Unknown hydrate target', '找不到水合页面') +
       pick(
         'Pick a concrete path from sidepages.json. Include the trailing slash and omit the deployment base.',

@@ -1,6 +1,6 @@
 # SidePages 复盘与后续投入
 
-**结论**　[1.2.0 已发布](validation-1.2.zh-CN.md)，SidePages 转入维护。优先服务在同一个 Vite 应用里持续更新帮助文档、发布说明、产品页和少量交互示例的开发者。暂不排期 1.3。
+**结论**　[1.2.1 维护版](validation-1.2.1.zh-CN.md) 已发布，SidePages 继续维护 1.2 系列。优先服务在同一个 Vite 应用里持续更新帮助文档、发布说明、产品页和少量交互示例的开发者。暂不排期 1.3。
 
 [候选验收](validation-1.2-rc.zh-CN.md) · [接入检查指南](check-routes.zh-CN.md) · [原始规划](sidepages-1.2-plan.md) · [公开 API](zh-CN/api.md)
 
