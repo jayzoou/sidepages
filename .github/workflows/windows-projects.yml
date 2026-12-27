@@ -1,0 +1,60 @@
+name: Windows SPA path controls
+
+on:
+  push:
+    branches: [codex/release-1.2.1-maintenance]
+    paths:
+      - '.github/workflows/windows-projects.yml'
+      - 'tests/windows/**'
+      - 'tests/mdx.test.mjs'
+      - 'src/**'
+      - 'scripts/pack.mjs'
+      - 'package*.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  project:
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [react, vue]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.22.2
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/pack.mjs
+      - run: npx --no-install playwright-core install --only-shell chromium
+      - run: node tests/windows/projects.mjs ${{ matrix.framework }}
+
+  modules-and-mdx:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.22.2
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/pack.mjs
+      - name: Check first-response freshness without watcher notifications
+        shell: pwsh
+        run: |
+          foreach ($framework in 'react', 'vue') {
+            $env:SIDEPAGES_FRAMEWORK = $framework
+            node --test --test-reporter=spec --test-name-pattern='missed edits|in-flight transform' tests/mdx.test.mjs
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - run: node tests/windows/diagnostics.mjs

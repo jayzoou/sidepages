@@ -10,6 +10,8 @@
 npm install -D sidepages
 ```
 
+Windows 下若出现 `Windows 8.3 short path` 提示，请在项目目录执行 `node -p "require('node:fs').realpathSync.native(process.cwd())"`，从输出的完整路径重启终端，并检查 Vite 根目录和配置文件路径。重新构建后，在预览中检查原 SPA 的深链接、刷新和交互。仅构建成功仍可能白屏。
+
 ## 运行仓库示例
 
 本节命令在 SidePages 源码根目录执行。从零新建项目可直接看[创建博客](#blog)。

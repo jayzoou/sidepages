@@ -10,6 +10,8 @@ Run this in your existing Vite app, then follow the [quick start](../../README.m
 npm install -D sidepages
 ```
 
+If you see `Windows 8.3 short path`, run `node -p "require('node:fs').realpathSync.native(process.cwd())"` in the project. Reopen your terminal at that full path and check the Vite root and config paths. Rebuild and test SPA deep links, reloads and interactions in preview. A successful build can still yield a blank page.
+
 ## Explore the examples
 
 In the checkout, run `npm run dev` for React Router, `npm run dev:vue` for Vue Router, or `npm run dev:blog` for the static blog. For production output run `npm run build:examples`, then `npm run preview`, `npm run preview:vue` or `npx vite preview examples/static-blog`. The examples use Node 22.22.2, npm 10.9.7, Vite 8.4.4, React 19.3.1 and Vue 3.5.48.

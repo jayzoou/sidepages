@@ -1,5 +1,10 @@
 # SidePages 更新记录
 
+## 1.2.1 (unreleased)
+
+- Warn when Windows 8.3 aliases can break Vite dev or production output. 检测到 Windows 短路径时提示改用完整路径重启并重新构建。
+- Recheck MDX source content in dev when file events are missed or edits overlap. 修复连续保存 MDX 后开发服务器可能返回旧正文的问题。
+
 ## 1.2.0
 
 - **Route checks** — The [standalone CLI](https://github.com/jayzoou/sidepages/blob/v1.2.0/docs/check-routes.md) checks protected URLs, build files and deployed HTML, JS and CSS. Optional Chromium checks verify content and hydration entries on open and reload.

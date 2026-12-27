@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
@@ -19,7 +21,7 @@ import {
   type Options,
 } from './routes.js'
 import type { PageEntry } from './entries.js'
-import { expand, manifestFile, scan, type Discovery } from './pages.js'
+import { expand, manifestFile, scan, type Discovery, type Page } from './pages.js'
 import { renderPage } from './batch.js'
 import { documentHtml, type Adapter } from './render.js'
 
@@ -138,6 +140,45 @@ export function dev(
   const discover = (rows?: readonly PageEntry[]) => scan(config, options, adapter.extensions, modules, rows)
   const dir = normalizePath(resolve(config.root, options.dir ?? 'src/static-pages')) + '/'
   const load = (file: string) => server.ssrLoadModule('/' + file.slice(normalizePath(config.root).length + 1))
+  // A create/change pair can be coalesced, even with identical size and mtime.
+  // Keep content fingerprints across route rediscovery, but never cache page HTML.
+  const fingerprints = new Map<string, string>()
+  const loading = new Map<string, Promise<unknown>>()
+  async function fingerprint(file: string) {
+    return createHash('sha256')
+      .update(await readFile(file))
+      .digest('hex')
+  }
+  async function render(page: Page) {
+    const file = page.source
+    const entry = () => (page.id === file ? load(file) : server.ssrLoadModule(page.id))
+    if (!file.endsWith('.mdx')) return renderPage(adapter, page, entry)
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let before: string | undefined
+      const markup = await renderPage(adapter, page, async () => {
+        // Finish any older transform before invalidating it. Vite may otherwise
+        // share its pending SSR result with a request for the new text.
+        while (loading.has(file)) await loading.get(file)!.catch(() => {})
+        const task = (async () => {
+          before = await fingerprint(file)
+          if (fingerprints.get(file) !== before) {
+            for (const env of [server.environments.ssr, server.environments.client])
+              env.moduleGraph.onFileChange(file)
+            fingerprints.set(file, before)
+          }
+          return entry()
+        })()
+        loading.set(file, task)
+        try {
+          return await task
+        } finally {
+          loading.delete(file)
+        }
+      })
+      if (before === (await fingerprint(file))) return markup
+    }
+    throw Error('MDX changed repeatedly while rendering ' + page.path + '. Reload after saving.')
+  }
   const proxy = Object.keys(config.server.proxy ?? {})
   const app = options.spa && scope(options.spa.scope)
   let discovery: Promise<Discovery> | undefined
@@ -183,6 +224,7 @@ export function dev(
       )
         return
     } else if (!path.startsWith(dir) && !dependencies.has(path)) return
+    if (!update) fingerprints.delete(path)
     invalidate()
     // Only SidePages documents subscribe. Vite treats /index.html as a global reload.
     server.ws.send({ type: 'custom', event: 'sidepages:reload' })
@@ -215,9 +257,7 @@ export function dev(
           invalidate()
           return dispatch(req, res, next)
         }
-        const markup = await renderPage(adapter, page, () =>
-          page.id === page.source ? load(page.source) : server.ssrLoadModule(page.id),
-        )
+        const markup = await render(page)
         const html = documentHtml(
           markup,
           track(server, page.id === page.source ? page.source : '\0' + page.id, dependencies, true),

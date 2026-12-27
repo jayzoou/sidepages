@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { writeFile, rename, unlink } from 'node:fs/promises'
+import { writeFile, rename, unlink, utimes } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import mdx from '@mdx-js/rollup'
@@ -232,4 +232,87 @@ test('MDX dev refreshes added, edited, renamed and removed sources', async (t) =
   await wait('/new/', 404)
   await unlink(b)
   await wait('/moved/', 404)
+})
+
+const noWatch = { name: 'simulate-missed-events', config: () => ({ server: { watch: null } }) }
+
+for (const external of [false, true])
+  test(
+    'MDX dev detects missed edits with identical size and timestamp' +
+      (external ? ' (external, wrapped)' : ''),
+    async (t) => {
+      let transforms = 0
+      const site = await fixture(
+        t,
+        { ...spa, 'pages/guide.mdx': '# Draft A', 'src/shell.js': files['src/shell.js'] },
+        external
+          ? {
+              mdx: 'external',
+              entries: () => [{ path: '/guide/', source: 'pages/guide.mdx', wrap: 'src/shell.js' }],
+            }
+          : { dir: 'pages', mdx: true, hydrate: true },
+        '/base/',
+        [
+          noWatch,
+          ...(external ? [mdx({ jsxImportSource: framework })] : []),
+          {
+            name: 'count-mdx',
+            transform(_, id) {
+              if (this.environment.name === 'ssr' && id.endsWith('/guide.mdx')) transforms++
+            },
+          },
+        ],
+      )
+      const file = join(site.root, 'pages/guide.mdx')
+      const stamp = new Date(2025, 0, 1)
+      await utimes(file, stamp, stamp)
+      const server = await site.server(true)
+      t.after(() => server.close())
+      const get = async (path = 'guide/', status = 200) => {
+        const r = await fetch(server.origin + '/base/' + path)
+        const body = await r.text()
+        assert.equal(r.status, status, body.slice(0, 400))
+        return body
+      }
+      assert.match(await get(), /<h1>Draft A<\/h1>/)
+      if (!external) assert.match(await get('pages/guide.mdx'), /Draft A/)
+      await writeFile(file, '# Draft B')
+      await utimes(file, stamp, stamp)
+      for (const body of await Promise.all([get(), get()])) assert.match(body, /<h1>Draft B<\/h1>/)
+      if (!external) assert.match(await get('pages/guide.mdx'), /Draft B/)
+      assert.match(await get(), /<h1>Draft B<\/h1>/)
+      assert.equal(transforms, 2)
+      await writeFile(file, '# {')
+      await get('guide/', 500)
+      await writeFile(file, '# Draft C')
+      assert.match(await get(), /<h1>Draft C<\/h1>/)
+      assert.match(await get('dashboard'), /<title>SPA<\/title>/)
+    },
+  )
+
+test('MDX dev rechecks edits during an in-flight transform', { timeout: 15000 }, async (t) => {
+  const started = Promise.withResolvers()
+  const resume = Promise.withResolvers()
+  const site = await fixture(t, { 'pages/guide.mdx': '# Previous' }, options, '/', [
+    noWatch,
+    {
+      name: 'hold-first-mdx',
+      enforce: 'pre',
+      async transform(code, id) {
+        if (this.environment.name === 'ssr' && id.endsWith('/guide.mdx') && code.includes('Previous')) {
+          started.resolve()
+          await resume.promise
+        }
+      },
+    },
+  ])
+  const server = await site.server(true)
+  t.after(() => server.close())
+  const get = () => fetch(server.origin + '/guide/').then((r) => r.text())
+  const first = get()
+  await started.promise
+  await writeFile(join(site.root, 'pages/guide.mdx'), '# Latest')
+  const second = get()
+  resume.resolve()
+  for (const body of await Promise.all([first, second, get()])) assert.match(body, /<h1>Latest<\/h1>/)
 })

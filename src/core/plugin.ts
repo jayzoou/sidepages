@@ -1,5 +1,6 @@
 import { checkCompiler, mdxTransform } from '../integrations/mdx.js'
 import { validateHead } from './data.js'
+import { windowsShortPath } from './paths.js'
 import { phase } from './metrics.js'
 import { resolve } from 'node:path'
 import { normalizePath, type Plugin, type ResolvedConfig } from 'vite'
@@ -119,6 +120,16 @@ export function plugin(options: Options, adapter: Adapter): Plugin {
       }
     },
     configResolved(resolved) {
+      if (
+        process.platform === 'win32' &&
+        [process.cwd(), resolved.root, resolved.configFile].some((file) => file && windowsShortPath(file))
+      ) {
+        resolved.logger.warnOnce(
+          '[sidepages] Windows 8.3 short path detected. Vite may serve a blank SPA or bundle duplicate React copies even when the build succeeds. ' +
+            'Restart Node from the full directory name, use full paths for Vite root and config, then rebuild and check the SPA in preview. ' +
+            'Find the full working directory with node -p "require(\'node:fs\').realpathSync.native(process.cwd())"',
+        )
+      }
       if (options.mdx === true && !previewOnly) {
         checkCompiler(resolved)
         compileMdx = mdxTransform(adapter.runtime, resolved, 'client', options.mdxCache)
