@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { packPlugin, runNpm } from '../scripts/pack.mjs'
 import { quickstart } from './readme.mjs'
 import { createHash } from 'node:crypto'
+import { gunzipSync } from 'node:zlib'
 import { readdir, cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, posix } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -61,6 +62,13 @@ try {
   const tarball = await readFile(join(root, pack.filename))
   const digest = createHash('sha256').update(tarball).digest('hex')
   console.log(pack.filename, pack.files.length, 'files, sha256', digest)
+  // Distinguish compressor differences from changed files or tar headers.
+  console.log(
+    'tar sha256',
+    createHash('sha256').update(gunzipSync(tarball)).digest('hex'),
+    'zlib',
+    process.versions.zlib,
+  )
   assert.ok(pack.size <= 50 * 1024)
   for (const file of ['LICENSE', 'README.md']) assert.ok(pack.files.some((f) => f.path === file))
   assert.ok(!pack.files.some((f) => f.path.includes('.sidepages-')))
@@ -101,6 +109,7 @@ try {
   assert.equal(verify('--version').trim(), pkg.version)
   assert.match(verify('--help'), /--strict/)
   const single = await readFile('local-pack/sidepages-check.mjs')
+  console.log('Standalone CLI sha256', createHash('sha256').update(single).digest('hex'))
   assert(single.equals(await readFile(join(isolated, 'node_modules/sidepages-check/sidepages-check.mjs'))))
   console.log(
     cli.filename,

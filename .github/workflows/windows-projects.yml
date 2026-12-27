@@ -2,9 +2,11 @@ name: Windows SPA path controls
 
 on:
   push:
-    branches: [codex/release-1.2.1-maintenance]
+    branches: ['codex/release-*']
     paths:
       - '.github/workflows/windows-projects.yml'
+      - 'README.md'
+      - 'CHANGELOG.md'
       - 'tests/windows/**'
       - 'tests/mdx.test.mjs'
       - 'src/**'

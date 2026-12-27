@@ -1,9 +1,10 @@
 # SidePages 更新记录
 
-## 1.2.1 (unreleased)
+## 1.2.1
 
 - Warn when Windows 8.3 aliases can break Vite dev or production output. 检测到 Windows 短路径时提示改用完整路径重启并重新构建。
 - Recheck MDX source content in dev when file events are missed or edits overlap. 修复连续保存 MDX 后开发服务器可能返回旧正文的问题。
+- If the source changes during three consecutive renders, dev reports an error. Reload after saving. 连续三次渲染期间都发生改稿时，开发服务器会报错，保存完成后刷新即可。
 
 ## 1.2.0
 

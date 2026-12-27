@@ -76,7 +76,7 @@ npx vite
 
 Visit `/help/`. Run `npm run build` to generate `dist/help/index.html`. Use `<a href="/help/">` to open it from the SPA. SidePages does not prerender existing router views.
 
-[Check existing routes and detect wrong HTTP 200 pages](https://github.com/jayzoou/sidepages/blob/v1.2.0/docs/check-routes.md) with the optional standalone CLI.
+[Check existing routes and detect wrong HTTP 200 pages](https://github.com/jayzoou/sidepages/blob/v1.2.1/docs/check-routes.md) with the optional standalone CLI.
 
 ## Common options
 
