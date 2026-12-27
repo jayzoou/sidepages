@@ -33,15 +33,18 @@ export async function exercise({ browser, origin, root, dev, vue, hybrid }) {
     if (dev) {
       const res = await ctx.request.get(origin + '/@vite/client')
       row.client = res.status()
+      row.clientType = res.headers()['content-type']
       row.clientJS = res.ok() && (await res.text()).includes('createHotContext')
     }
     await check('open', async () => {
       const res = await page.goto(origin + path, { waitUntil: 'domcontentloaded', timeout: 25000 })
+      row.openStatus = res.status()
       await h1(heading).waitFor({ timeout: 14000 })
       return res.status() === 200 && new URL(page.url()).pathname === path
     })
     await check('reload', async () => {
       const res = await page.reload({ waitUntil: 'domcontentloaded', timeout: 20000 })
+      row.reloadStatus = res.status()
       await h1(heading).waitFor()
       await page.waitForLoadState('networkidle')
       return res.status() === 200 && new URL(page.url()).pathname === path

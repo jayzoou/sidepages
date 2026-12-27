@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync, rmSync, mkdtempSync, realpathSync } from 'node:fs'
+import {
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  readdirSync,
+  rmSync,
+  mkdtempSync,
+  realpathSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { once } from 'node:events'
@@ -114,6 +122,39 @@ const cli = 'node_modules/vite/bin/vite.js'
 const env = { ...process.env, NO_COLOR: '1' }
 const browser = await chromium.launch()
 const results = []
+function jsDigest() {
+  const names = readdirSync(dist, { recursive: true })
+    .filter((f) => f.endsWith('.js'))
+    .sort()
+  return hash(Buffer.concat(names.map((file) => readFileSync(join(dist, file)))))
+}
+// Observe the modules actually included, in a separate build. Compare the JS against
+// the uninstrumented build so the observer itself cannot explain a difference.
+function graph(cwd, source, dedupe = false) {
+  const observer = [
+    '{name:"observe-runtime",generateBundle(_,bundle){',
+    'const ids = Object.values(bundle).flatMap(chunk => Object.keys(chunk.modules||{}))',
+    'const paths=ids.map(id=>id.split(String.fromCharCode(92)).join("/")).filter(id=>id.endsWith("/react/cjs/react.production.js")||id.endsWith("/react-dom/cjs/react-dom-client.production.js"))',
+    'console.log("RUNTIME_IDS "+JSON.stringify([...new Set(paths)]))',
+    '}}',
+  ].join('\n')
+  let input = source.replace('plugins: [', 'plugins: [' + observer + ',')
+  if (dedupe) input = input.replace('resolve: {', 'resolve: {dedupe:["react","react-dom"],')
+  writeFileSync(config, input)
+  rmSync(dist, { recursive: true, force: true, maxRetries: 3 })
+  const run = spawnSync(process.execPath, [cli, 'build', ...args], {
+    cwd,
+    env,
+    encoding: 'utf8',
+    timeout: 90000,
+  })
+  if (run.status !== 0) throw Error(run.stderr.slice(0, 470))
+  const ids = run.stdout
+    .split(/\r?\n/)
+    .filter((s) => s.startsWith('RUNTIME_IDS '))
+    .flatMap((s) => JSON.parse(s.slice(12)))
+  return { ids, js: jsDigest() }
+}
 async function serve(cwd, mode, dev) {
   const child = spawn(
     process.execPath,
@@ -189,7 +230,13 @@ try {
       row.build = build.status === 0
       if (row.build) {
         row.index = hash(readFileSync(join(dist, 'index.html')))
+        row.js = jsDigest()
         row.preview = await serve(cwd, mode, false)
+        if (windows && mode !== 'idle') {
+          const other = kind === 'long' ? 'short' : 'long'
+          row.cross = await serve(join(dirs[other], framework), mode, false)
+          assert.equal(jsDigest(), row.js)
+        }
       } else {
         const error = stripVTControlCharacters(build.stderr + build.stdout)
         row.error = error.slice(0, 700)
@@ -199,9 +246,19 @@ try {
         try {
           runNpm(['run', '--silent', 'bundle'], { cwd, stdio: 'pipe', timeout: 90000 })
           row.npmBuild = hash(readFileSync(join(dist, 'index.html')))
+          row.npmJs = jsDigest()
         } catch (error) {
           row.npmBuild = false
           row.npmError = stripVTControlCharacters(String(error.stderr)).slice(0, 440)
+        }
+      }
+      if (!vue && row.build && mode !== 'idle') {
+        const source = mode === 'plain' ? original : plugin
+        row.graph = graph(cwd, source)
+        if (kind === 'short' && mode === 'hybrid') {
+          row.dedupe = graph(cwd, source, true)
+          row.dedupe.preview = await serve(cwd, mode, false)
+          row.dedupe.dev = await serve(cwd, mode, true)
         }
       }
       console.log('PROJECT', JSON.stringify(row))
