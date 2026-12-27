@@ -5,7 +5,8 @@ on:
     branches: [codex/windows-short-paths]
     paths:
       - '.github/workflows/windows-paths.yml'
-      - 'tests/windows/**'
+      - 'tests/windows/replay.mjs'
+      - 'tests/windows/paths.mjs'
   workflow_dispatch:
 
 permissions:
